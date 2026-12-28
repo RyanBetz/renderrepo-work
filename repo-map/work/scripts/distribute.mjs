@@ -14,7 +14,7 @@ if (existsSync(destination)) {
   process.exit(1);
 }
 
-const skip = new Set(["node_modules", "dist", ".local", ".env", "tools", "distribution", "PROGRESS.md", "PLAN.md"]);
+const skip = new Set(["node_modules", "dist", ".local", ".env", "tools", "distribution", "PROGRESS.md", "PLAN.md", "LAUNCH.md", "NEXT_RELEASE.md"]);
 const workFiles = [
   "src", "web", "docs", "scripts", "examples", "test",
   "package.json", "package-lock.json", "tsconfig.json", "tsconfig.web.json",

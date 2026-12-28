@@ -10,7 +10,7 @@ A conversation transcript does not keep exclusive ownership, a rejection reason,
 
 ## Try the demonstration
 
-Use Node **22.23.4** and its bundled npm on macOS or Linux. Confirm with `node -v` before installing. If that prints anything other than `v22.23.4`, install Node 22.23.4, put it first on `PATH`, and check again. The default `node` on some machines cannot load this service. Clone this repository, then from the checkout root:
+Use Node **22.23.4** and its bundled npm on macOS or Linux. Confirm with `node -v` before installing. If that prints anything other than `v22.23.4`, install Node 22.23.4, put it first on `PATH`, and check again. The default `node` on some machines cannot load this service. Clone this repository from `https://github.com/RyanBetz/renderrepo-work`, then from the checkout root:
 
 ```sh
 cd repo-map/work

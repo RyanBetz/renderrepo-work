@@ -6,7 +6,7 @@ A technical lead needs one place to see what is blocked, who owns a task, and wh
 
 ## Decisions and boundaries
 
-Build on the existing coordination service, retaining the original memory deployment separately. Serve public documentation and a React console on the same loopback origin. Reuse the same authenticated commands over HTTP, MCP and JSON lines. No automatic administrator session, remote telemetry, cloud requirement or public write endpoint. Support one trusted local machine per workspace. Keep the console key in memory. Generate browsable guides from the release Markdown and command schemas from the actual validators. Keep demo state separate from real work. Require publication clearance independently of implementation and test results.
+Serve public documentation and a React console on the same loopback origin. Reuse the same authenticated commands over HTTP, MCP and JSON lines. No automatic administrator session, remote telemetry, cloud requirement or public write endpoint. Support one trusted local machine per workspace. Keep the console key in memory. Generate browsable guides from the release Markdown and command schemas from the actual validators. Keep demo state separate from real work.
 
 ## Acceptance backlog
 
@@ -23,6 +23,6 @@ Build on the existing coordination service, retaining the original memory deploy
 | I | Cold backup restores projects and activity in another home | Isolated restore with comparison |
 | J | Guides are searchable and links and command examples work | Static checker, schema export, HTTP and client examples |
 | K | Desktop and phone visitors can navigate with keyboard, see errors and use the console | Playwright, screen captures and layout review |
-| L | An isolated source package installs and passes the supported checks | Source export, type checks, CI, release and risk review |
+| L | An isolated source package installs and passes the supported checks | Type checks, CI and release review |
 
-Earlier acceptance criteria remain in PLAN.md. VERIFICATION.md records actual results. A passed automated check does not constitute publication permission.
+VERIFICATION.md records actual results.

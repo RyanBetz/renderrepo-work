@@ -20,6 +20,6 @@ Markdown under `docs/` is the documentation source. `npm run build` generates th
 
 Do not commit `.local`, keys, databases, `dist` or `.env`. Use synthetic projects.
 
-`npm run build` reads package sources, web assets and Markdown under this directory. See [PACKAGING.md](PACKAGING.md) for the distributable boundary and the older source-export allowlist.
+`npm run build` reads package sources, web assets and Markdown under this directory. See [PACKAGING.md](PACKAGING.md) for the distributable boundary.
 
 Contribution process: [CONTRIBUTING.md](../../../CONTRIBUTING.md).
