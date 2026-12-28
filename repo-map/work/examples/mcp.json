@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "renderrepo-work": {
+      "command": "/absolute/path/to/node",
+      "args": ["/absolute/path/to/RenderRepo/repo-map/work/dist/main.js", "mcp"],
+      "env": {
+        "RR_HOME": "/absolute/path/to/RenderRepo/repo-map/work/.local/workspace",
+        "RR_TOKEN_FILE": "/absolute/path/to/RenderRepo/repo-map/work/.local/workspace/worker.key"
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "claim": ["ready", "active", "worker"],
+  "renew": ["active", "active", "holder"],
+  "release": ["active", "ready", "holder"],
+  "submit": ["active", "review", "holder"],
+  "approve": ["review", "done", "reviewer"],
+  "reject": ["review", "ready", "reviewer"]
+}
