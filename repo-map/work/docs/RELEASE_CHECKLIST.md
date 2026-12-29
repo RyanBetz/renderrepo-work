@@ -1,55 +1,67 @@
 # RenderRepo release checklist
 
-Status for the headless work product in `repo-map/work`.
+Status for the local work product in `repo-map/work`.
 
-Updated: 2026-12-28  
+Updated: 2026-12-29
 Runtime: Node `v22.23.4`
+Version: 0.4.0 developer preview
 
 ## Demonstration
 
 | ID | Status | Evidence |
 | --- | --- | --- |
-| D1 | Verified | Differentiation recorded in `WHY.md`. Wedge: exclusive leased claims plus human approval. |
-| D2 | Verified | Seeded Station atlas and fixture `examples/station-atlas`. |
-| D3 | Verified | `npm run demo` printed the seven STEP observations and four PASS lines. |
-| D4 | Verified | Console inspection showed owner, notes, evidence, rejection and unlocked dependent. |
-| D5 | Verified | Restart and a later MCP `peer` session resumed remaining ready work. |
-| D6 | Verified | Clean-copy install path completed. Warm-cache times are in `VERIFICATION.md`. |
-| D7 | Verified | Product-tree Gitleaks scan: 0 findings. |
-| D8 | Agent review completed | Independent onboarding and critical re-checks completed the distributed path. |
-| D9 | Verified | Cursor agent CLI completed a live MCP workflow on an isolated Station atlas fixture. |
+| D1 | Verified | Differentiation recorded in `WHY.md`. Headless project management with leased claims, parallel independent tasks, and human approval. |
+| D2 | Verified | Seeded Station atlas starts with two ready tasks. **Publish the map** is blocked on both. |
+| D3 | Verified locally | `npm run demo` printed the six parallel STEP observations and three PASS lines against isolated `.local/demo-workspace`. |
+| D4 | Verified locally | Console inspection showed ready work, blocked unmet prerequisites, and review queues. |
+| D5 | Verified locally | Restart preserved demo project state. |
+| D6 | Verified | A temporary clean copy of the proposed 0.4.0 files installed from the lockfile and passed the supported checks. |
+| D7 | Verified locally | Gitleaks 8.30.1 reported 0 findings on release history and candidate files. |
+| D8 | Agent review completed | Independent onboarding and critical re-checks completed the distributed path. Human usability is unverified. |
+| D9 | Verified | Cursor agent CLI completed a live MCP workflow on an isolated fixture. |
 
 ## Commands
 
+Clean-copy results are recorded in [VERIFICATION.md](VERIFICATION.md). Hosted CI for 0.4.0 is unverified until the release commit is pushed.
+
 | Command | Result |
 | --- | --- |
-| `npm run check` | Exit 0 |
-| `npm run build` | Exit 0, 39 public files |
-| `npm test` | 28 passed |
-| `npm run test:tcp` | 1 passed |
-| `npm run test:docs` | 3 passed |
-| `npm run test:browser` | Landing, docs and console journeys passed |
-| Clean checkout install, seed, demo, HTTP | Passed on Node 22.23.4 |
+| `npm ci --ignore-scripts --no-audit` | Clean-copy exit 0 |
+| `npm run check` | Clean-copy exit 0 |
+| `npm run build` | Clean-copy exit 0 |
+| `npm test` | Clean-copy 41 passed |
+| `npm run payoff` | Clean-copy simulated payoff PASS |
+| `npm run test:tcp` | Clean-copy 1 passed |
+| `npm run test:docs` | Clean-copy 3 passed |
+| `npm run test:browser` | Clean-copy landing, docs and console journeys passed |
+| Hosted CI | Not yet run for 0.4.0 |
 
-## Implemented and verified
+## Implemented and verified locally
 
 - SQLite init/migrate, foreign/newer database refusal
 - Projects, tasks, priorities, owners, versions, timestamps
 - Dependency add/remove, cycle rejection, blocked/ready derivation
 - Claim, renew, release, expiry fencing, competing-claim serialization
+- Independent tasks claimed concurrently by different workers
 - Notes, submit, reviewer reject/approve, comments
 - Actor authentication, role denials, validation, filtering, pagination
 - Idempotent replay, key reuse conflict, stale version/claim errors
 - JSON lines, loopback HTTP and MCP sharing the same service rules
-- Seeded sample project and deterministic demo
+- Seeded sample project and isolated deterministic demo
 - Quick start, reset, MCP config generation
 - Landing page, console and generated documentation
+- Repository bind and atomic task-batch import
+- Versioned handoff packets and structured review evidence
+- Read-only Git inspection of the registered repository
+- Worker `client-setup` and labeled simulated payoff demo
 
 ## Unverified or limited
 
 - Human usability. Independent checks so far are agent reviews.
 - First-download install time. Recorded times used a warm npm cache.
 - Claude Desktop. Login blocked that client; interoperability is not claimed.
+- Grok Build desktop. The verified live client is the `agent` CLI.
+- Hosted CI for 0.4.0. Older green runs verified 0.3 only.
 - Screen recording.
 
 ## Known limits
@@ -58,6 +70,7 @@ Runtime: Node `v22.23.4`
 - HTTP is loopback only.
 - Console keys stay in memory, so a full page reload requires sign-in again.
 - Coordination state is not a security sandbox.
+- No hosted accounts.
 - Company-memory data is not imported automatically.
 - No monitored security or conduct email is asserted.
 

@@ -1,12 +1,12 @@
 # Live coding-agent workflow
 
-This is the model-driven path. It uses a real coding-agent client over MCP. It is separate from the [deterministic demo](DEMO.md), which needs no model account.
+This is the model-driven path. It uses a real coding-agent client over MCP. It is separate from the [deterministic demo](DEMO.md) and the labeled simulated [payoff demo](PAYOFF.md), which need no model account.
 
-This repository exercised the Cursor agent CLI `2026.12.23-045d656`, logged in with an existing Cursor account. Claude Desktop was not successfully connected. Other clients are not claimed.
+The installed client on the verification machine is the `agent` CLI. Its help text names it Cursor Agent and accepts `GROK_BUILD_API_KEY` or `CURSOR_API_KEY`. After `agent mcp enable renderrepo-work`, that CLI listed the 0.4 tools, including `handoff`, `review` and `repository`. The Grok Build desktop app was not separately driven. Claude Desktop was not successfully connected. A configuration file alone is not a completed connection. Other clients are not claimed.
 
 RenderRepo does not run the model. The agent client discovers work, claims it, edits files, and submits. A human reviewer rejects or approves. Coordination state is not a sandbox: the agent process can still read local files.
 
-Do not run this path against the default demo workspace. After `npm run demo`, **Station atlas** is finished and its task titles collide with the live fixture. Use the isolated live workspace below.
+Do not run this path against the default workspace or the isolated demo workspace. The live fixture uses the same Station atlas titles. Use the isolated live workspace below.
 
 ## What was demonstrated
 
@@ -21,6 +21,19 @@ On an isolated copy of `examples/station-atlas`:
 7. A third session recovered those states from MCP, including the rejection reason, then claimed **Draft legend** and submitted `LEGEND.md`.
 
 The worker environment and prompts did not contain `reviewer.key`.
+
+## 0.4 live repository path
+
+On 2026-12-29 a disposable `shop-labels` repository was imported with `npm run bring`, connected with `npm run client-setup -- worker`, and exercised with the logged-in `agent` CLI `2026.12.23-045d656`. After enable, that CLI listed 23 tools, including `handoff`, `review` and `repository`.
+
+1. Session A called `handoff`, claimed **Fix sku-200 label**, changed `sku-200` to `Crimson`, recorded progress and a decision, and released. `npm test` failed, as expected for the partial value.
+2. Session B was told to call `handoff` and not to ask for the acceptance value. It read `npm test prints PASS and labels.json sku-200 is Crimson mug.`, claimed, set `Crimson mug`, ran `npm test`, and submitted. A competing `peer` claim during that live lease returned `transition`. Ownership stayed with `worker`.
+3. The console review packet labeled the check agent-reported and recorded Git HEAD `b63e9cd` with a dirty tree verified by RenderRepo.
+4. The reviewer rejected with “Commit the label change before approval.”
+5. Session C was told to call `handoff` and not to ask for the rejection reason. It read that reason, committed `ad23feb` containing only `labels.json`, resubmitted, and stopped. RenderRepo verified that commit as present.
+6. Console approval marked the first task done and made **Publish catalog** ready.
+
+This live run used real agent execution. `npm run payoff` remains the simulated path. The Grok Build desktop app was not separately driven.
 
 ## Reproduce it
 
@@ -59,7 +72,7 @@ To start over, stop live clients, remove `.local/live-workspace` and `.local/liv
 
 ## Limits
 
-- The tested client is the Cursor agent CLI, not every editor or desktop app.
-- The first useful path without a model remains `npm run demo`.
+- The tested client is the `agent` CLI, not every editor or desktop app.
+- The first useful path without a model remains `npm run demo` or `npm run payoff`.
 - Anyone who can read the workspace keys can act as that actor.
 - Approval metadata does not stop an external process from changing files.

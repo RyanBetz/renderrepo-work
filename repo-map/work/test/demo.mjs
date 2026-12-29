@@ -1,16 +1,35 @@
 import "../scripts/runtime.mjs";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { client } from "../examples/client.mjs";
 
 process.env.RR_QUIET = "1";
-const home = resolve(process.env.RR_HOME ?? ".local/workspace");
+const isolatedDefault = process.env.RR_HOME == null || process.env.RR_HOME === "";
+if (isolatedDefault) process.env.RR_HOME = resolve(".local/demo-workspace");
+const home = resolve(process.env.RR_HOME);
 if (!existsSync(resolve("dist/main.js"))) {
   console.error("Build first: npm run build");
   process.exit(1);
 }
+
+function run(args) {
+  const result = spawnSync(process.execPath, args, { env: process.env, encoding: "utf8" });
+  if (result.status !== 0) {
+    console.error(result.stderr || result.stdout || "Command failed: " + args.join(" "));
+    process.exit(1);
+  }
+}
+
+if (isolatedDefault) {
+  if (existsSync(home)) run(["scripts/workspace.mjs", "reset"]);
+  run(["scripts/run.mjs", "init"]);
+  run(["scripts/run.mjs", "migrate"]);
+  run(["scripts/workspace.mjs", "seed"]);
+}
+
 if (!existsSync(resolve(home, "reviewer.key"))) {
   console.error("Workspace missing. From repo-map/work run: npm run setup && npm run seed");
   process.exit(1);
@@ -18,8 +37,8 @@ if (!existsSync(resolve(home, "reviewer.key"))) {
 
 const briefs = [
   ["Verify station names", "Compare examples/station-atlas/stations.csv with the expected names in examples/station-atlas/README.md. Record evidence, then submit the corrected names. This task has no prerequisites."],
-  ["Publish the map", "Publish the atlas only after station names are approved. This task requires Verify station names."],
-  ["Draft legend", "Draft a short legend for the atlas. This task has no prerequisites."]
+  ["Publish the map", "Publish the atlas only after both Verify station names and Draft legend are approved."],
+  ["Draft legend", "Draft a short legend for the atlas. This task has no prerequisites and can proceed beside Verify station names."]
 ];
 
 const ok = reply => { assert.equal(reply.status, 200, reply.error?.code); return reply.data; };
@@ -28,9 +47,11 @@ const target = t => ({ taskId: t.id, version: t.version });
 const lease = t => ({ ...target(t), claimId: t.claimId });
 const step = (n, text) => console.log("STEP " + n + " " + text);
 
-let api = client();
+const api = client();
+const peerApi = client("api", "peer");
 const agent = client("mcp");
 const human = async (action, args) => ok(await api.call("reviewer", action, args));
+const peerCall = async (action, args) => ok(await peerApi.call("peer", action, args));
 const tool = async (action, args) => ok(await agent.tool(action, args));
 
 async function byTitle(projectId, title) {
@@ -41,8 +62,11 @@ async function byTitle(projectId, title) {
 }
 
 try {
-  console.log("RenderRepo deterministic demo");
+  console.log("RenderRepo deterministic parallel demo");
+  console.log("Workspace: " + home);
   console.log("This script uses the real API and MCP server. It does not call a model or edit examples/station-atlas.");
+  if (isolatedDefault) console.log("Default demo data is isolated. .local/workspace is not reset.");
+
   const tools = await agent.connect();
   assert.ok(tools.some(t => t.name === "tasks"));
 
@@ -51,7 +75,7 @@ try {
   if (!project) {
     project = await human("project_create", write({
       title: "Station atlas",
-      description: "Correct the sample station names in examples/station-atlas, then publish the map.",
+      description: "Verify station names and draft the legend independently, then publish the map after both are approved.",
       priority: 1,
       reference: "memory:project:atlas"
     }));
@@ -61,113 +85,105 @@ try {
         projectId: project.id, title, description, priority: index === 0 ? 1 : 2
       })));
     }
-    await human("dependency", write({ ...target(created[1]), requires: created[0].id }));
+    const first = await human("dependency", write({ ...target(created[1]), requires: created[0].id }));
+    await human("dependency", write({ ...target(first), requires: created[2].id }));
   }
 
   let survey = await byTitle(project.id, "Verify station names");
   let publish = await byTitle(project.id, "Publish the map");
   let legend = await byTitle(project.id, "Draft legend");
-  if (survey.status !== "ready") {
-    console.error("Station atlas is not at the start of the handoff. Reset with:");
-    console.error("  npm run demo:reset && npm run setup && npm run seed");
+  if (survey.status !== "ready" || legend.status !== "ready" || publish.status !== "blocked") {
+    console.error("Station atlas is not at the start of the parallel demo.");
+    console.error("Set RR_HOME to a fresh workspace, or run the default isolated demo without RR_HOME.");
     process.exit(1);
   }
 
-  step(1, "Why the task is ready");
-  assert.equal(survey.status, "ready");
-  assert.equal(survey.requires.length, 0);
-  assert.equal(publish.status, "blocked");
-  console.log("  Verify station names is ready: no prerequisites, unclaimed.");
-  console.log("  Publish the map is blocked until Verify station names is approved.");
-  console.log("  Draft legend is ready and stays available after this demo.");
-  const blockedClaim = await agent.tool("claim", write(target(publish)));
-  assert.equal(blockedClaim.status, 409);
-  console.log("  Claiming the blocked task is rejected (" + blockedClaim.error.code + ").");
   const ready = async () => (await tool("tasks", { projectId: project.id, status: "ready" })).items.map(t => t.id);
+
+  step(1, "Two independent tasks are ready");
+  assert.equal(survey.requires.length, 0);
+  assert.equal(legend.requires.length, 0);
   const initialReady = await ready();
   assert.equal(initialReady.length, 2);
   assert.ok(initialReady.includes(survey.id) && initialReady.includes(legend.id));
+  console.log("  Verify station names and Draft legend are ready together.");
+  console.log("  Exclusive ownership applies per task, not per project.");
 
-  step(2, "Which actor owns it");
-  const observed = target(survey);
-  survey = await tool("claim", write(observed));
+  step(2, "Two worker identities claim different tasks");
+  const surveyObserved = target(survey);
+  survey = await tool("claim", write(surveyObserved));
   assert.equal(survey.status, "active");
   assert.equal(survey.owner, "worker");
-  console.log("  worker claimed Verify station names. Owner is worker.");
+  legend = await peerCall("claim", write(target(legend)));
+  assert.equal(legend.status, "active");
+  assert.equal(legend.owner, "peer");
+  console.log("  worker claimed Verify station names. peer claimed Draft legend.");
+  console.log("  Both tasks are active at the same time.");
 
-  step(3, "Why a competing claim is rejected");
-  const competing = await api.call("peer", "claim", write(observed));
+  step(3, "A competing claim on an already-owned task fails");
+  const competing = await peerApi.call("peer", "claim", write(surveyObserved));
   assert.equal(competing.status, 409);
   survey = await human("task", { taskId: survey.id });
   assert.equal(survey.owner, "worker");
-  console.log("  peer claimed the same observed version and received " + competing.error.code + ".");
-  console.log("  The task stays owned by worker.");
+  console.log("  peer claimed the same observed Verify version and received " + competing.error.code + ".");
+  console.log("  Verify station names stays owned by worker. Draft legend stays owned by peer.");
 
-  step(4, "What context and evidence accompany the work");
-  const fixture = readFileSync(new URL("../examples/station-atlas/stations.csv", import.meta.url), "utf8");
-  assert.match(fixture, /South Terminus/);
-  const progress = write({ ...lease(survey), kind: "progress", text: "Compared stations.csv with examples/station-atlas/README.md" });
-  survey = await tool("note", progress);
-  assert.deepEqual(await tool("note", progress), survey);
-  survey = await tool("note", write({
-    ...lease(survey), kind: "evidence",
-    text: "south is listed as South Terminus; the fixture README expects South Terminal",
-    reference: "memory:evidence:station-atlas-csv"
-  }));
-  survey = await tool("submit", write({ ...lease(survey), result: "Checked north only" }));
-  assert.equal(survey.status, "review");
-  assert.ok(!(await ready()).includes(publish.id));
-  console.log("  Worker recorded a progress note and an evidence reference, then submitted an incomplete result.");
-  console.log("  RenderRepo stored the notes. It did not open or modify the CSV.");
-
-  step(5, "How human rejection leads to revision");
-  survey = await human("reject", write({ ...target(survey), reason: "South is still South Terminus. Correct both terminals." }));
-  assert.equal(survey.status, "ready");
-  const notes = await tool("activity", { projectId: project.id, taskId: survey.id });
-  assert.equal(notes.items.at(-1).details.reason, "South is still South Terminus. Correct both terminals.");
-  console.log("  Reviewer rejected the result. The task is ready again. The reason stays in activity.");
-  survey = await tool("claim", write(target(survey)));
-  survey = await tool("note", write({
-    ...lease(survey), kind: "decision",
-    text: "Use South Terminal from the fixture README",
-    reference: "memory:evidence:station-atlas-readme"
-  }));
-  survey = await tool("submit", write({ ...lease(survey), result: "North Terminal and South Terminal verified against the fixture README" }));
-  console.log("  Worker reclaimed, recorded the revision, and submitted again.");
-
-  step(6, "How approval unlocks dependent work");
-  survey = await human("approve", write(target(survey)));
+  step(4, "A third task depends on both initial tasks");
   publish = await human("task", { taskId: publish.id });
+  assert.equal(publish.status, "blocked");
+  assert.equal(publish.requires.length, 2);
+  assert.ok(publish.requires.includes(survey.id) && publish.requires.includes(legend.id));
+  const blockedClaim = await agent.tool("claim", write(target(publish)));
+  assert.equal(blockedClaim.status, 409);
+  console.log("  Publish the map is blocked on both Verify station names and Draft legend.");
+  console.log("  Claiming the blocked task is rejected (" + blockedClaim.error.code + ").");
+
+  step(5, "Approving only one prerequisite leaves the dependent task blocked");
+  survey = await tool("submit", write({ ...lease(survey), result: "North Terminal and South Terminal verified against the fixture README" }));
+  assert.equal(survey.status, "review");
+  survey = await human("approve", write(target(survey)));
   assert.equal(survey.status, "done");
+  publish = await human("task", { taskId: publish.id });
+  legend = await human("task", { taskId: legend.id });
+  assert.equal(publish.status, "blocked");
+  assert.equal(legend.status, "active");
+  assert.ok(!(await ready()).includes(publish.id));
+  console.log("  Approval marked Verify station names done.");
+  console.log("  Publish the map stays blocked because Draft legend is not approved.");
+
+  step(6, "Approving both makes the dependent task ready");
+  legend = await peerCall("submit", write({ ...lease(legend), result: "Legend drafted for North Terminal and South Terminal" }));
+  legend = await human("approve", write(target(legend)));
+  publish = await human("task", { taskId: publish.id });
+  assert.equal(legend.status, "done");
   assert.equal(publish.status, "ready");
   assert.ok((await ready()).includes(publish.id));
   const summary = await human("project", { projectId: project.id });
-  assert.equal(summary.counts.done, 1);
-  assert.equal(summary.counts.ready, 2);
+  assert.equal(summary.counts.done, 2);
+  assert.equal(summary.counts.ready, 1);
   const history = await human("activity", { projectId: project.id });
-  console.log("  Approval marked Verify station names done. Publish the map is now ready.");
-  console.log("  Project counts: 1 done, 2 ready. Events: " + history.items.length + ".");
+  console.log("  Approval marked Draft legend done. Publish the map is now ready.");
+  console.log("  Project counts: 2 done, 1 ready. Events: " + history.items.length + ".");
+  console.log("  RenderRepo coordinated the claims and review. It did not launch the workers.");
 
-  step(7, "How another session resumes without losing project state");
   await agent.close();
   await api.close();
-  api = client();
-  assert.deepEqual(await human("project", { projectId: project.id }), summary);
-  assert.deepEqual(await human("activity", { projectId: project.id }), history);
-  assert.deepEqual(await human("task", { taskId: survey.id }), survey);
-  const resumedLegend = await human("task", { taskId: legend.id });
-  assert.equal(resumedLegend.status, "ready");
-  console.log("  Restarted API process. Project, approved task, activity and remaining ready work are unchanged.");
-  console.log("PASS authenticated API + MCP discovery, 3 tasks, dependency blocked");
-  console.log("PASS exclusive claim, competing claim rejected, evidence recorded, rejection preserved");
-  console.log("PASS approval unlocks dependent, 1 done / 3 total,", history.items.length, "events");
+  await peerApi.close();
+  const resumed = client();
+  const again = async (action, args) => ok(await resumed.call("reviewer", action, args));
+  assert.deepEqual(await again("project", { projectId: project.id }), summary);
+  assert.deepEqual(await again("activity", { projectId: project.id }), history);
+  await resumed.close();
+  console.log("PASS two independent tasks ready, two owners, competing claim rejected");
+  console.log("PASS Publish the map stayed blocked after one approval and became ready after both");
   console.log("PASS process restart, project", project.id);
-  console.log("Return to the open console tab. It refreshes while the tab stays open. After a reload, sign in again with reviewer.key.");
-  console.log("A later included MCP client or the documented Cursor agent CLI path can claim Draft legend or Publish the map. This demo did not run a model.");
+  if (isolatedDefault) {
+    console.log("This demo used " + home + " and left .local/workspace unchanged.");
+    console.log("To inspect the result, start HTTP with RR_HOME=" + home + " and sign in with that workspace's reviewer.key.");
+  }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
-  console.error("If the workspace is half-finished, reset with: npm run demo:reset && npm run setup && npm run seed");
   process.exitCode = 1;
 } finally {
-  await Promise.all([api, agent].filter(c => c.child.exitCode === null).map(c => c.close()));
+  await Promise.all([api, peerApi, agent].filter(c => c && c.child && c.child.exitCode === null).map(c => c.close()));
 }

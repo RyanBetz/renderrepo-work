@@ -30,13 +30,14 @@ a:hover{text-decoration:underline}
 h1,h2,h3,p,pre,figure{margin:0}
 h1,h2,h3{line-height:1.12;letter-spacing:-.045em}
 p{color:var(--muted)}
-.hero{display:grid;grid-template-columns:1.12fr 1fr;gap:5%;align-items:center;padding:62px 0 96px}
+.hero{display:grid;grid-template-columns:1.38fr .92fr;gap:4%;align-items:center;padding:62px 0 96px}
 .eyebrow,.mono,.number{font:600 12px/1.5 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
 .eyebrow{display:flex;align-items:center;gap:10px}
 .dot{width:8px;height:8px;border-radius:100%;background:#1d855c;box-shadow:0 0 0 4px #d8efdc}
-.pitch h1{font-size:clamp(54px,6.2vw,85px);font-weight:680;letter-spacing:-.065em;line-height:1.025;margin:23px 0 26px}
-.pitch h1 em{font:italic 1.1em/.88 Georgia,serif;color:var(--accent);letter-spacing:-.06em}
-.pitch>p:not(.caption){font-size:clamp(18px,1.52vw,21px);max-width:470px;line-height:1.55}
+.pitch h1{font-size:clamp(32px,3.35vw,42px);font-weight:680;letter-spacing:-.045em;line-height:1.08;margin:23px 0 26px}
+.pitch h1 span{display:block}
+.pitch h1 em{font:italic 1em/.95 Georgia,serif;color:var(--accent);letter-spacing:-.04em;white-space:nowrap}
+.pitch>p:not(.caption){font-size:clamp(18px,1.52vw,21px);max-width:540px;line-height:1.55}
 .pitch .actions{margin:32px 0 18px}
 .caption{font:13px/1.65 var(--mono)}
 .demo-board{background:radial-gradient(circle,#b9cdbf 1px,transparent 1px) 0 0/17px 17px,#e5f0e5;border-radius:24px;border:1px solid #cedfce;padding:28px 32px 24px;box-shadow:inset 0 0 80px #e5f0e5}
@@ -44,7 +45,11 @@ p{color:var(--muted)}
 .board-head{letter-spacing:-.025em}
 .board-head .mono{margin-left:auto;border:1px solid #b0c9b8;padding:3px 8px;border-radius:6px;background:#e5f0e5}
 .project-icon,.avatar{display:inline-grid;place-items:center;width:31px;height:31px;border-radius:8px;background:#f8c977;color:#512f13;font-size:22px}
-.graph{margin:25px auto 18px;max-width:352px}
+.graph{margin:25px auto 18px;max-width:420px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair .sample-card{width:100%}
+.plain-list{margin:18px 0;padding-left:20px;color:var(--muted)}
+.plain-list li{margin:8px 0}
 .sample-card{margin:0 auto;width:87%;padding:15px 20px;border-radius:13px;background:#fffffd;border:1px solid #cdd9d1;box-shadow:0 3px 5px #10342b0a}
 .sample-card strong{display:block;font-size:17px;margin:5px 0 0;letter-spacing:-.035em}
 .sample-person{margin-top:7px;font-size:13px;color:var(--muted)}
@@ -87,8 +92,9 @@ details p{margin-top:14px}
 .foot nav{gap:21px}
 @media(max-width:900px){
 .top,.top nav{gap:18px}
-.hero{padding:42px 0 70px;grid-template-columns:1fr 1fr;gap:4%}
-.pitch h1{font-size:clamp(42px,6vw,54px)}
+.hero{padding:42px 0 70px;grid-template-columns:1.2fr 1fr;gap:4%}
+.pitch h1{font-size:clamp(30px,3.8vw,38px)}
+.pair{grid-template-columns:1fr}
 .demo-board{padding:20px 14px}
 .columns{gap:25px}
 }
@@ -100,7 +106,8 @@ details p{margin-top:14px}
 .brand img{width:30px;height:30px}
 .hero,.deploy,.faq,.columns{display:block}
 .hero{padding:45px 0 60px}
-.pitch h1{font-size:clamp(42px,11.3vw,66px)}
+.pitch h1{font-size:clamp(30px,8.2vw,40px);max-width:none}
+.pair{grid-template-columns:1fr}
 .demo-board{margin-top:38px}
 .section{padding-block:58px}
 .columns{margin-top:28px}
@@ -121,6 +128,8 @@ details p{margin-top:14px}
 .cards{list-style:none;padding:0;display:grid;gap:12px}
 .card-link{width:100%;text-align:left;display:flex;flex-direction:column;gap:6px}
 label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+label.row{flex-direction:row;align-items:center}
+label.row input{width:auto}
 input,select,textarea{border:1px solid #bdcbc4;border-radius:8px;padding:10px 12px;background:#fff}
 textarea{min-height:96px;resize:vertical}
 .banner.bad{border-color:#c4513a;background:#fff4f0}
@@ -142,6 +151,7 @@ textarea{min-height:96px;resize:vertical}
 .steps-list li{margin:6px 0}
 .next-action{margin:16px 0}
 .shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
+.patch{white-space:pre-wrap;overflow:auto;max-height:240px;font:13px/1.45 var(--mono);background:#112a28;color:#f3fbf5;padding:12px;border-radius:8px}
 .shots img{width:100%;border:1px solid var(--line);border-radius:12px;background:#fff}
 .shots figcaption{margin-top:8px;color:var(--muted);font-size:14px}
 .docs{display:grid;grid-template-columns:240px 1fr;gap:40px;padding:32px 0 80px}

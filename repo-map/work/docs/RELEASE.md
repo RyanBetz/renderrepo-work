@@ -2,11 +2,25 @@
 
 ## Current implemented release
 
-Release **0.3** is the current release. Reviewers define projects and tasks in the console. Workers and agents claim ready work, record evidence and submit results. Reviewers reject or approve. JSON lines, loopback HTTP and MCP share one authenticated command layer. The same HTTP process serves a landing page, searchable documentation and a human console.
+Release **0.4.0** is a local developer preview. It is headless project management for humans and AI agents. Reviewers can import a repository-bound task batch. Workers and agents claim ready work, resume from a handoff, and submit structured evidence. Reviewers inspect reported and verified facts, then reject or approve. Independent tasks can be ready or active together. JSON lines, loopback HTTP and MCP share one authenticated command layer. The same HTTP process serves a landing page, searchable documentation and a human console.
 
-This version targets a trusted single host. Workspaces are separate directories. HTTP binds to `127.0.0.1`. Company-memory data is not converted automatically. Node 22.23.4 is the tested runtime. Use the [migration and restore instructions](OPERATIONS.md) before upgrading.
+This version targets a trusted single host. Workspaces are separate directories. HTTP binds to `127.0.0.1`. Every authenticated actor can read the workspace. Company-memory data is not converted automatically. Node 22.23.4 is the tested runtime. Use the [migration and restore instructions](OPERATIONS.md) before upgrading.
 
-The demonstration path is the seeded **Station atlas** project, plus the live Cursor agent CLI workflow in the [live coding-agent workflow](LIVE.md). See the [demo](DEMO.md) and [why](WHY.md). RenderRepo does not run a model, edit a repository, or open a pull request.
+The demonstration paths are the seeded **Station atlas** project, the isolated parallel [demo](DEMO.md), the labeled simulated [payoff demo](PAYOFF.md), and the live agent workflow in [LIVE.md](LIVE.md). See [why](WHY.md). RenderRepo does not run a model, launch agents, or sandbox an agent. There are no hosted accounts.
+
+Hosted CI for 0.4.0 is unverified until the release commit is pushed. Older green runs verified 0.3 only. Local checks are in [VERIFICATION.md](VERIFICATION.md).
+
+## 0.4
+
+0.4 keeps the 0.3 lease and review guarantees and makes an existing repository the first-class path.
+
+- `npm run bring` imports a validated task batch bound to one selected repository.
+- `handoff` returns a versioned packet of recorded facts for a fresh session.
+- `review` distinguishes agent-reported checks from Git facts RenderRepo inspected.
+- `npm run client-setup` writes a worker MCP config into the selected repository without printing keys.
+- `npm run payoff` is simulated execution through real interfaces around actual file changes.
+- The seeded Station atlas board starts with two independent ready tasks. **Publish the map** stays blocked until both are approved.
+- `npm run demo` uses isolated `.local/demo-workspace` data and does not reset `.local/workspace`.
 
 ## 0.3
 

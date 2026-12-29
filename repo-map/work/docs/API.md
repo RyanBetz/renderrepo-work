@@ -40,11 +40,13 @@ Every write requires `key`, an actor-scoped string of 8–100 ASCII letters, dig
 | Action | Role | Arguments in addition to key for writes | Returns |
 | --- | --- | --- | --- |
 | identity | Any | none | Actor name and role |
-| project_create | Reviewer | Record, optional reference | Project |
+| project_create | Reviewer | Record, optional reference, optional absolute repository | Project |
+| project_bind | Reviewer | projectId, absolute repository | Project with access statement |
+| project_import | Reviewer | Record, optional repository, tasks with local ids and dependsOn | Project, tasks and local-id map |
 | projects | Any | Page, optional status open or completed | Project page |
 | project | Any | projectId | Project with counts by state and total |
-| task_create | Reviewer | Record, projectId | Task at version 1 |
-| task_edit | Reviewer | Target and Record | Updated queued task |
+| task_create | Reviewer | Record, projectId, optional acceptance | Task at version 1 |
+| task_edit | Reviewer | Target and Record, optional acceptance | Updated queued task |
 | task | Any | taskId | Task with requires array |
 | tasks | Any | projectId, page, optional status, priority, owner | Task page |
 | dependency | Reviewer | Target, requires (one task ID), optional remove boolean | Updated queued task |
@@ -52,19 +54,30 @@ Every write requires `key`, an actor-scoped string of 8–100 ASCII letters, dig
 | renew | Holder | Lease | New version and deadline |
 | release | Holder | Lease | Ready task |
 | note | Holder | Lease, kind progress/decision/evidence, text (1–4000), optional reference required for evidence | Updated task |
-| submit | Holder | Lease, result (1–4000) | Review task |
+| submit | Holder | Lease, result (1–4000), optional structured submission | Review task |
 | comment | Reviewer | Target, text (1–4000), optional reference | Updated task; the comment is stored in activity |
 | reject | Reviewer | Target, reason (1–4000) | Ready task |
 | approve | Reviewer | Target | Done task |
 | activity | Any | projectId, page, optional taskId | Events with actor, action, at and details |
+| handoff | Any | taskId, optional limit 1–12 | Versioned recorded-facts packet |
+| review | Any | taskId | What changed, reported vs verified evidence, uncertainty |
+| repository | Any | projectId, optional commit | Read-only Git snapshot of the registered repository |
 
-Successful commands return `{"status":200,"data":...}`. A task has id, seq, projectId, title, description, priority, owner, createdBy, createdAt, updatedAt, version, status, claimId, expiresAt and result. Unassigned and unavailable values are null. Individual task reads and writes also return requires. Projects have id, seq, title, description, priority, owner, reference, createdAt, updatedAt and status.
+Successful commands return `{"status":200,"data":...}`. A task has id, seq, projectId, title, description, priority, owner, createdBy, createdAt, updatedAt, version, status, claimId, expiresAt, result, acceptance and submission. Unassigned and unavailable values are null. Individual task reads and writes also return requires. Projects have id, seq, title, description, priority, owner, reference, repository, createdAt, updatedAt and status.
+
+`project_import` validates every task and dependency before writing. A cycle, duplicate local id or unknown `dependsOn` rejects the whole batch. A repository path must be absolute, exist, and not be the workspace. The same repository cannot bind to two projects.
+
+`handoff` returns recorded facts: objective, acceptance, readiness, blockers, prerequisite results, owner, recent progress, decisions, latest rejection, artifacts and next permitted actions. `generatedSummary` is null. Truncation never drops blockers. A clipped prerequisite result is marked `resultClipped`.
+
+`submit.submission` may include summary, branch, commit, patch, checks, criteria and risks. RenderRepo stores those as agent-reported. If a repository is registered, submit also stores a Git snapshot that RenderRepo inspected. `review` labels those sources separately and reports when the working tree changed after submission.
+
+`repository` never accepts a command string. It inspects only the registered path.
 
 The `owner` filter matches tasks in `active`, `review` or `done`. Ready and blocked tasks have a null owner.
 
 ## Walkthrough
 
-After initialization and migration, run this from the package directory. The test/demo.mjs script also demonstrates rejection, an evidence reference and dependency unlocking.
+After initialization and migration, run this from the package directory. The test/demo.mjs script also demonstrates two concurrent claims, a competing claim, and a dependent that stays blocked until both prerequisites are approved.
 
 ```sh
 node --input-type=module <<'JS'

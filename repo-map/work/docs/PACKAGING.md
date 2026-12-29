@@ -15,7 +15,7 @@ This repository is the distributable local product: the work package plus the pu
 - Internal session notes and unpublished drafts
 - Local tooling that is not part of the product release
 
-A recipient should be able to follow the root README: enter `repo-map/work`, install with the lockfile, build, set up `.local/workspace`, seed Station atlas, start loopback HTTP, inspect the console, and then run the deterministic demo. A logged-in Cursor agent CLI can then follow `docs/LIVE.md`.
+A recipient should be able to follow the root README: enter `repo-map/work`, install with the lockfile, build, set up `.local/workspace`, seed Station atlas, start loopback HTTP, inspect the branching console board, and then run the isolated deterministic demo. A logged-in Cursor agent CLI can then follow `docs/LIVE.md`.
 
 ## Does `npm run build` need files outside the package?
 

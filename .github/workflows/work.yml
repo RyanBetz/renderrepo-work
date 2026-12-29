@@ -36,6 +36,15 @@ jobs:
         run: npm run test:browser
       - run: npm run seed
       - run: npm run demo
+      - run: npm run payoff
+      - name: Import a disposable repository and write a worker client config
+        run: |
+          REPO="$RUNNER_TEMP/shop-labels"
+          mkdir -p "$REPO"
+          git -C "$REPO" init -q
+          npm run bring -- "$REPO" examples/import.example.json
+          npm run client-setup -- worker "$REPO"
+          test -f "$REPO/.cursor/mcp.json"
       - name: Validate cold restore over the public API
         run: |
           node examples/call.mjs reviewer projects > "$RUNNER_TEMP/before.json"

@@ -2,40 +2,60 @@
 <section class="hero wrap">
   <div class="pitch">
     <div class="eyebrow"><span class="dot"></span>MIT licensed · Local first</div>
-    <h1>Claim work once.<br>Review it.<br>Then <em>unlock</em> the next task.</h1>
-    <p>RenderRepo is a local coordination layer for a human reviewer and coding agents. A worker or MCP client claims ready work exclusively, records context, and submits a result. A reviewer rejects or approves. Approval unlocks dependent tasks.</p>
-    <div class="actions"><a class="btn solid" href="/docs/">Get started <span aria-hidden="true">↗</span></a><a class="btn" href="/docs/demo.html">Run the demo <span aria-hidden="true">↗</span></a><a class="btn" href="/docs/live.html">Live agent path <span aria-hidden="true">↗</span></a></div>
-    <p class="caption">Node.js 22.23.4 · SQLite · loopback HTTP and MCP · no model required for the demo</p>
+    <h1><span>Headless project management</span><span>for humans and <em>AI agents</em>.</span></h1>
+    <p>Coordinate projects, run tasks in parallel, and carry context across agent sessions. One shared source of truth, accessible through your tools via API and MCP—with clear ownership and human review.</p>
+    <div class="actions"><a class="btn solid" href="/docs/">Get started <span aria-hidden="true">↗</span></a><a class="btn" href="/docs/project.html">Bring a repository <span aria-hidden="true">↗</span></a><a class="btn" href="/docs/demo.html">Run the parallel demo <span aria-hidden="true">↗</span></a></div>
+    <p class="caption">Node.js 22.23.4 · SQLite · loopback HTTP and MCP · no model required for the deterministic demo</p>
   </div>
-  <figure class="demo-board" aria-label="What the local demo records">
+  <figure class="demo-board" aria-label="A branching sample project with two ready tasks">
     <div class="board-head"><span class="project-icon" aria-hidden="true">✳</span><strong>Station atlas</strong><span class="mono">SEEDED PROJECT</span></div>
     <div class="graph">
-      <div class="sample-card">
-        <div class="row"><span class="mono">Ready first</span><span class="pill ready">Ready</span></div>
-        <strong>Verify station names</strong>
-        <p class="muted">No prerequisites. A worker can claim it once.</p>
+      <div class="pair">
+        <div class="sample-card">
+          <div class="row"><span class="mono">Independent</span><span class="pill ready">Ready</span></div>
+          <strong>Verify station names</strong>
+          <p class="muted">A worker can claim this without waiting for the legend.</p>
+        </div>
+        <div class="sample-card">
+          <div class="row"><span class="mono">Independent</span><span class="pill ready">Ready</span></div>
+          <strong>Draft legend</strong>
+          <p class="muted">A second worker can claim this at the same time.</p>
+        </div>
       </div>
       <div class="down" aria-hidden="true"></div>
       <div class="sample-card waiting">
-        <div class="row"><span class="mono">Waits for approval</span><span class="pill blocked">Blocked</span></div>
+        <div class="row"><span class="mono">Needs both</span><span class="pill blocked">Blocked</span></div>
         <strong>Publish the map</strong>
-        <p class="muted">Stays blocked until the first task is approved.</p>
+        <p class="muted">Stays blocked until both independent tasks are approved.</p>
       </div>
     </div>
-    <figcaption>Seed this project, open the console, then run the demo and inspect ownership, evidence and review.</figcaption>
+    <figcaption>Two ready tasks can proceed together. Exclusive ownership is per task. Approving one prerequisite does not unlock a task that still needs the other.</figcaption>
   </figure>
 </section>
 <section class="steps section" id="workflow"><div class="wrap">
-  <div class="eyebrow">The workflow</div>
-  <h2>One handoff you can inspect.</h2>
+  <div class="eyebrow">What you accomplish</div>
+  <h2>One project. Several agents. Shared state.</h2>
   <div class="columns">
-    <article><span class="number">01</span><h3>See why work is ready</h3><p>Seed Station atlas. A task with no unfinished prerequisites is ready. A dependent stays blocked until its prerequisite is approved.</p><a href="/docs/demo.html">Read the demo steps →</a></article>
-    <article><span class="number">02</span><h3>Claim it once</h3><p>A worker or MCP client claims a ready task. A second worker using the same observed version is rejected. The owner and claim deadline stay visible in the console.</p><a href="/docs/agents.html">Connect via MCP →</a></article>
-    <article><span class="number">03</span><h3>Review, then unlock</h3><p>Notes and evidence stay with the task. Rejection returns it for revision. Approval unlocks the next task. Restarting the service keeps the same project state.</p><a href="/docs/why.html">Why this exists →</a></article>
+    <article><span class="number">01</span><h3>Organize the work</h3><p>Create projects and tasks, or import a batch bound to a repository you selected. Independent tasks can be ready together.</p><a href="/docs/">Read the quick start →</a></article>
+    <article><span class="number">02</span><h3>Coordinate in parallel</h3><p>Different workers can claim different ready tasks. A competing claim on an already owned task fails. RenderRepo does not launch the agents.</p><a href="/docs/demo.html">See the branching demo →</a></article>
+    <article><span class="number">03</span><h3>Review, then continue</h3><p>Submitted work waits for a human. Approval can make zero, one, or several dependent tasks ready. A later session reads the handoff.</p><a href="/docs/why.html">Why this exists →</a></article>
   </div>
 </div></section>
+<section class="wrap section" id="parallel">
+  <div class="eyebrow">Parallel work</div>
+  <h2>Concurrency is per task, not per project.</h2>
+  <ul class="plain-list">
+    <li>A project can have multiple ready or active tasks.</li>
+    <li>Independent tasks can proceed concurrently under different owners.</li>
+    <li>Exclusive ownership applies to one task. Other ready tasks stay available.</li>
+    <li>Only tasks with unmet prerequisites remain blocked.</li>
+    <li>Approving a task can make zero, one, or several dependent tasks ready.</li>
+    <li>RenderRepo coordinates external agents. It does not automatically launch or parallelize their execution.</li>
+  </ul>
+  <p class="muted">Atomic claims, leases, version checks and dependency rules are the mechanisms behind that coordination. They are documented after the product path, not required to understand it.</p>
+</section>
 <section class="wrap section deploy" id="installation">
-  <div><div class="eyebrow">Try it locally</div><h2>Start the sample project.</h2><p>The console, HTTP API and MCP tools share one SQLite workspace. Use Node 22.23.4. Confirm with <code>node -v</code>. HTTP listens on 127.0.0.1:4317 by default. If that port is taken, set <code>RR_PORT</code> and open that port. No cloud database, model subscription or external account is required for the deterministic demo.</p><a class="text-link" href="/docs/">Full installation guide →</a></div>
+  <div><div class="eyebrow">Try it locally</div><h2>Start from a clean workspace or your repository.</h2><p>The console, HTTP API and MCP tools share one SQLite workspace. Use Node 22.23.4. Confirm with <code>node -v</code>. HTTP listens on 127.0.0.1:4317 by default. If that port is taken, set <code>RR_PORT</code> and open that port. No cloud database, model subscription or external account is required for the deterministic demo.</p><a class="text-link" href="/docs/">Full installation guide →</a></div>
   <div class="terminal"><div class="row"><span>From the repository root</span><button data-copy="install">Copy commands</button></div><pre><code id="install">node -v
 cd repo-map/work
 npm ci --ignore-scripts --no-audit
@@ -46,20 +66,21 @@ npm run http</code></pre></div>
 </section>
 <section class="faq wrap section" id="faq"><div><div class="eyebrow">FAQ</div><h2>Before you start.</h2></div>
   <div>
-    <details><summary>What is this?</summary><p>A local task queue with exclusive claims, durable notes and a human approval step. Read <a href="/docs/why.html">why it exists</a>.</p></details>
-    <details><summary>What do I need to install?</summary><p>Node.js 22.23.4, npm and a local checkout. Confirm with <code>node -v</code>. Follow the <a href="/docs/">quick start</a>, seed Station atlas, start HTTP, and open the <a href="/console/">console</a> on that same origin. Default HTTP is <code>http://127.0.0.1:4317/</code>. If that port is taken, set <code>RR_PORT</code> and open that port.</p></details>
+    <details><summary>What is this?</summary><p>Headless project management for humans and AI agents. People and clients share one local project state through the console, API and MCP. Read <a href="/docs/why.html">why it exists</a>.</p></details>
+    <details><summary>What do I need to install?</summary><p>Node.js 22.23.4, npm and a local checkout. Confirm with <code>node -v</code>. Follow the <a href="/docs/">quick start</a>, seed Station atlas or <a href="/docs/project.html">bring a repository</a>, start HTTP, and open the <a href="/console/">console</a> on that same origin. Default HTTP is <code>http://127.0.0.1:4317/</code>. If that port is taken, set <code>RR_PORT</code> and open that port.</p></details>
     <details><summary>Where are the sign-in keys?</summary><p>Setup writes <code>reviewer.key</code>, <code>worker.key</code> and <code>peer.key</code> under <code>.local/workspace</code>. Copy the reviewer key without printing it, for example <code>pbcopy &lt; .local/workspace/reviewer.key</code> on macOS, then paste it into the console. The console keeps it in memory. Keep key files off issues, screenshots and chat.</p></details>
-    <details><summary>Which agents can work with RenderRepo?</summary><p>The deterministic demo uses the included MCP client and needs no model. The Cursor agent CLI was also connected over MCP and completed a live fixture task. Claude Desktop was not connected. Generate a local config with <code>npm run --silent mcp-config -- worker</code>. See <a href="/docs/live.html">the live workflow</a> and <a href="/docs/agents.html">agent setup</a>.</p></details>
-    <details><summary>Where does my work live?</summary><p>Projects, tasks and activity live in the local SQLite file in <code>.local/workspace</code>. Actor keys live beside that database. Stop every client, then <a href="/docs/operations.html">back up and restore</a> the whole directory.</p></details>
-    <details><summary>What does it not do?</summary><p>It does not run a model, edit a repository, open a pull request, fetch evidence links, or sandbox an agent. Approval metadata does not stop an external process from changing files. Read the <a href="/docs/limitations.html">limitations</a>.</p></details>
+    <details><summary>Which agents can work with RenderRepo?</summary><p>The deterministic demo uses the included MCP client and needs no model. The <code>agent</code> CLI listed RenderRepo MCP tools after enable and completed a live repository handoff. The Grok Build desktop app was not separately driven. Claude Desktop was not connected. Generate a worker config with <code>npm run client-setup -- worker /absolute/repository</code>. See <a href="/docs/live.html">the live workflow</a> and <a href="/docs/agents.html">agent setup</a>.</p></details>
+    <details><summary>Can two agents work at once?</summary><p>Yes, on different ready tasks. Give each concurrent agent its own worker identity. A second claim on a task that already has a live owner fails. RenderRepo does not start those agents for you.</p></details>
+    <details><summary>Where does my work live?</summary><p>Projects, tasks, handoffs and review packets live in the local SQLite file in <code>.local/workspace</code>. The deterministic demo uses a separate <code>.local/demo-workspace</code> and does not reset your workspace.</p></details>
+    <details><summary>What does it not do?</summary><p>It does not run a model, sandbox an agent, execute arbitrary commands, or fetch evidence links. Approval does not prove the working tree still matches the submission. Read the <a href="/docs/limitations.html">limitations</a>.</p></details>
     <details><summary>Can I expose the console to the internet?</summary><p>This release is for one trusted host. Every authenticated actor can read the workspace. Keep HTTP on loopback and protect the key files.</p></details>
-    <details><summary>What happens if an agent stops?</summary><p>Unsubmitted work returns to the queue when the claim expires. Submitted work stays in review until a reviewer rejects or approves it. After a rejection, the worker reclaims the task and submits again.</p></details>
+    <details><summary>What happens if an agent stops?</summary><p>Unsubmitted work on that task returns to the queue when the claim expires. Other tasks keep their own owners. A later session reads the handoff instead of asking you to repeat the briefing.</p></details>
   </div>
 </section>
 <section class="wrap section" id="screens">
   <div class="eyebrow">The local product</div>
   <h2>Landing, docs and console from one process.</h2>
-  <p>These screenshots come from the running local service.</p>
+  <p>These screenshots come from the running local service. Rebuild captures after a visual change if you need current images.</p>
   <div class="shots">
     <figure><img src="/screenshots/landing.png" alt="RenderRepo landing page"><figcaption>Landing page</figcaption></figure>
     <figure><img src="/screenshots/docs.png" alt="Searchable documentation"><figcaption>Documentation</figcaption></figure>
@@ -71,6 +92,6 @@ npm run http</code></pre></div>
 <section class="wrap section" id="limits">
   <div class="eyebrow">Honest limits</div>
   <h2>Built for one trusted machine.</h2>
-  <p>This release is a local workspace. Every signed-in actor can read the workspace. HTTP stays on 127.0.0.1. Evidence links are stored and never fetched. Company-memory data is not imported automatically. Read the <a href="/docs/limitations.html">limitations</a> and <a href="/docs/why.html">the comparison with GitHub Issues, task files and hosted trackers</a> before sharing a workspace.</p>
+  <p>This release is a local workspace. Every signed-in actor can read the workspace. HTTP stays on 127.0.0.1. Evidence links are stored and never fetched. Git inspection is limited to the repository you registered. Agents execute the work; RenderRepo stores the shared project state. Read the <a href="/docs/limitations.html">limitations</a> and <a href="/docs/why.html">the comparison with GitHub Issues, task files and hosted trackers</a> before sharing a workspace.</p>
 </section>
 </main>

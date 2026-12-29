@@ -58,6 +58,11 @@ CREATE INDEX timeline ON events(projectId,seq);
 CREATE TABLE requests (
   actor TEXT, key TEXT, fingerprint TEXT NOT NULL, response TEXT NOT NULL, PRIMARY KEY(actor,key)
 ) STRICT;
+`, `
+ALTER TABLE projects ADD COLUMN repository TEXT;
+ALTER TABLE tasks ADD COLUMN acceptance TEXT;
+ALTER TABLE tasks ADD COLUMN submission TEXT;
+CREATE UNIQUE INDEX project_repository ON projects(repository) WHERE repository IS NOT NULL;
 `];
 
 export function transaction<T>(db: DatabaseSync, write: boolean, fn: () => T): T {

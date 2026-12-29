@@ -16,7 +16,7 @@ test("diamond dependencies stay blocked until both branches are approved", () =>
   let service;
   const boot = () => {
     db = open(home, true);
-    service = new Service(db, actors(home), LEASE_MS, () => now);
+    service = new Service(db, actors(home), LEASE_MS, () => now, home);
   };
   try {
     initialize(home);

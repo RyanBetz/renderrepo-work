@@ -2,7 +2,7 @@
 
 ## Adoption path
 
-Install and start the site with the [quick start](QUICKSTART.md): Node 22.23.4, `npm run build`, `npm run setup`, `npm run seed`, then `npm run http` on `127.0.0.1:4317`. Inspect Station atlas in the console, then run `npm run demo` in another terminal. If port 4317 is taken, set `RR_PORT`. Keys are `reviewer.key`, `worker.key` and `peer.key` in `.local/workspace`. After the [tutorial](TUTORIAL.md) review loop, stop every client and use the backup and restore steps below.
+Install and start the site with the [quick start](QUICKSTART.md): Node 22.23.4, `npm run build`, `npm run setup`, `npm run seed`, then `npm run http` on `127.0.0.1:4317`. Inspect Station atlas in the console, then run `npm run demo` in another terminal. The default demo uses `.local/demo-workspace` and leaves `.local/workspace` unchanged. If port 4317 is taken, set `RR_PORT`. Keys are `reviewer.key`, `worker.key` and `peer.key` in `.local/workspace`. After the [tutorial](TUTORIAL.md) review loop, stop every client and use the backup and restore steps below.
 
 ## Support boundary
 
@@ -43,7 +43,7 @@ Submitting ends the lease and puts the result in review. A different actor with 
 
 ## Migration, backup and restore
 
-Run `npm run migrate` after init and before serving a changed build. The versioned schema uses SQLite application_id and user_version. The migrator creates schema 1 on a fresh database, checks the schema on repeat invocation and rejects unrelated or newer databases. It never migrates the MongoDB store. Back up first. There is no automatic downgrade.
+Run `npm run migrate` after init and before serving a changed build. The versioned schema uses SQLite application_id and user_version. The migrator creates schema 2 on a fresh database, upgrades schema 1 by adding repository, acceptance and submission columns, checks the schema on repeat invocation and rejects unrelated or newer databases. It never migrates the MongoDB store. Back up first. There is no automatic downgrade.
 
 For a cold backup, shut down every HTTP, JSON lines and MCP process, stop console sessions and wait for writes to finish. From `repo-map/work` use a new, protected local backup destination. The destination must not already exist.
 

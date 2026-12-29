@@ -1,0 +1,22 @@
+{
+  "title": "Shop labels",
+  "description": "Correct the crimson mug label in this repository, then publish the catalog.",
+  "priority": 1,
+  "tasks": [
+    {
+      "id": "fix-label",
+      "title": "Fix sku-200 label",
+      "description": "Change labels.json so sku-200 is Crimson mug, then run npm test.",
+      "acceptance": "npm test prints PASS and labels.json sku-200 is Crimson mug.",
+      "priority": 1
+    },
+    {
+      "id": "publish-catalog",
+      "title": "Publish catalog",
+      "description": "Publish only after the label fix is approved.",
+      "acceptance": "Catalog publish happens only after the fix task is done.",
+      "priority": 2,
+      "dependsOn": ["fix-label"]
+    }
+  ]
+}

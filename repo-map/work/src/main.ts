@@ -31,7 +31,7 @@ async function main() {
   const port = integer(process.env.RR_PORT ?? "4317", 65535);
   const db = open(home, mode === "migrate");
   if (mode === "migrate") { db.close(); return; }
-  const service = new Service(db, identities, lease);
+  const service = new Service(db, identities, lease, Date.now, home);
   let closeTransport = async () => {};
   let closing = false;
   const close = async () => {

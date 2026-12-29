@@ -1,40 +1,47 @@
-# Deterministic handoff demo
+# Deterministic parallel demo
 
-This is the first complete workflow. It uses the real API and MCP server. It does not call a model, edit `examples/station-atlas`, or invent live agent activity.
+This is the first complete workflow. It uses the real API and MCP server. It does not call a model, edit `examples/station-atlas`, invent live agent activity, or launch worker processes.
 
-Use Node **22.23.4**. From `repo-map/work` after the [quick start](QUICKSTART.md) install, build, setup, seed and HTTP start. To inspect the seeded board first, open the console on the same origin. Then, in another terminal:
+Use Node **22.23.4**. From `repo-map/work` after the [quick start](QUICKSTART.md) install and build. To inspect the seeded board first, run setup, seed and HTTP, then open the console on the same origin. Then, in another terminal:
 
 ```sh
 npm run demo
 ```
 
-If this is a new checkout and HTTP is not running yet, start with setup, seed and HTTP as in the quick start. Do not run the demo against a workspace that already finished Station atlas.
+By default the demo uses isolated `.local/demo-workspace` data. It creates that workspace if needed, seeds **Station atlas**, and runs the walkthrough. It does not reset `.local/workspace`. If you set `RR_HOME`, the demo uses that workspace and expects Station atlas to be at the start of the graph.
 
-`npm run seed` creates **Station atlas** if it is missing. Task descriptions point at `examples/station-atlas`, a harmless CSV with one wrong station name.
+`npm run seed` on the default workspace creates **Station atlas** if it is missing. Task descriptions point at `examples/station-atlas`, a harmless CSV with one wrong station name.
 
 ## What the demo shows
 
-1. **Verify station names** is ready because it has no prerequisites. **Publish the map** stays blocked. Claiming the blocked task fails.
-2. `worker` claims the ready task. The owner is `worker`.
-3. `peer` tries the same observed version. The competing claim is rejected. Ownership does not change.
-4. The worker records progress and an evidence reference, then submits an incomplete result. The notes stay on the task. RenderRepo does not open the CSV.
-5. The reviewer rejects the result. The reason stays in activity. The worker reclaims, revises and submits again.
-6. Approval marks the first task done and makes **Publish the map** ready.
-7. A new API process reads the same project, activity and remaining ready work.
+1. **Verify station names** and **Draft legend** are ready together. They have no prerequisites.
+2. `worker` claims **Verify station names**. `peer` claims **Draft legend**. Both tasks are active at the same time.
+3. `peer` tries the same observed version of **Verify station names**. The competing claim is rejected. Ownership does not change.
+4. **Publish the map** depends on both initial tasks. Claiming the blocked task fails.
+5. Approving **Verify station names** leaves **Publish the map** blocked, because **Draft legend** is not done.
+6. Approving **Draft legend** makes **Publish the map** ready.
 
-The demo then prints four PASS lines and the project ID. **Draft legend** and **Publish the map** remain ready so a later console or MCP session can continue.
+The demo then prints PASS lines and the project ID. RenderRepo coordinated the claims and review. It did not start the workers.
 
 ## Inspect the result
 
-Return to the open console tab. It refreshes while the tab stays open. A full page reload signs you out; paste `reviewer.key` again if that happens. If HTTP was not already running, start `npm run http` and open the [console](/console/) on that origin. Default HTTP is `http://127.0.0.1:4317/`. If you set `RR_PORT`, open that port instead.
+The default console workspace is unchanged. Open **Station atlas** there to see the start state: two ready tasks and one blocked task with both unmet prerequisites.
 
-Open **Station atlas**. The approved task shows the result, notes and evidence. The activity list keeps the rejection reason. **Publish the map** is ready.
+To inspect the finished demo, start HTTP against the isolated demo workspace:
 
-A worker can claim the remaining ready work in the console or over MCP. See [agent setup](AGENTS.md).
+```sh
+RR_HOME=$PWD/.local/demo-workspace npm run http
+```
+
+Sign in with `.local/demo-workspace/reviewer.key`. Default HTTP is `http://127.0.0.1:4317/`. If you set `RR_PORT`, open that port instead. A full page reload signs you out.
+
+A worker can claim **Publish the map** in that demo workspace. See [agent setup](AGENTS.md).
 
 ## Reset
 
-Stop HTTP and any MCP client first.
+The default `npm run demo` rebuilds only `.local/demo-workspace`. It does not touch `.local/workspace`.
+
+To reset the default human workspace, stop HTTP and any MCP client first:
 
 ```sh
 npm run demo:reset
@@ -44,8 +51,6 @@ npm run seed
 
 `demo:reset` deletes `.local/workspace`, recreates the actor keys and an empty database. `npm run setup` is safe to run again. Then seed the sample project.
 
-If the demo reports that Station atlas is not at the start of the handoff, reset and seed again. Do not reuse a half-finished workspace.
-
 ## What this is not
 
-The demo is deterministic coordination traffic. A later Cursor agent CLI session can follow the [live coding-agent workflow](LIVE.md) with an existing Cursor login. Other clients are not claimed. That later run is separate from this script and uses `.local/live-workspace`. RenderRepo does not execute the agent or sandbox file edits. After `demo:reset`, copy the new `reviewer.key` before signing in again.
+The demo is deterministic coordination traffic. A later Cursor agent CLI session can follow the [live coding-agent workflow](LIVE.md) with an existing Cursor login. Other clients are not claimed. That later run is separate from this script and uses `.local/live-workspace`. RenderRepo does not execute the agent or sandbox file edits.

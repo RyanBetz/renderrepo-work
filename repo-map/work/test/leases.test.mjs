@@ -34,7 +34,7 @@ test("replay after lease turnover and restart does not restore ownership", () =>
     let now = 1_700_000_000_000;
     const clock = () => now;
     db = open(home, true);
-    let svc = new Service(db, actors(home), LEASE_MS, clock);
+    let svc = new Service(db, actors(home), LEASE_MS, clock, home);
 
     const project = ok(svc.request(reviewer, "project_create", {
       key: key(), title: "Queue", description: "Lease turnover", priority: 2,
@@ -91,7 +91,7 @@ test("replay after lease turnover and restart does not restore ownership", () =>
     db.close();
     db = undefined;
     db = open(home, true);
-    svc = new Service(db, actors(home), LEASE_MS, clock);
+    svc = new Service(db, actors(home), LEASE_MS, clock, home);
 
     const replayedClaim = ok(svc.request(worker, "claim", claimArgs));
     assert.deepEqual(replayedClaim, claimed);

@@ -86,7 +86,7 @@ export function http(service: Service, ready: () => boolean) {
 }
 
 export async function mcp(service: Service, token: string) {
-  const server = new McpServer({ name: "renderrepo-work", version: "0.3.0" });
+  const server = new McpServer({ name: "renderrepo-work", version: "0.4.0" });
   for (const name of Object.keys(schemas) as Action[]) {
     const write = "key" in schemas[name].shape;
     server.registerTool(name, {

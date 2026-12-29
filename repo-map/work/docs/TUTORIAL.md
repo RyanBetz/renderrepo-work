@@ -1,6 +1,6 @@
 # Human and agent tutorial
 
-This tutorial uses the default local identities and a realistic review loop. Start with the [quick start](QUICKSTART.md). To skip project setup, run `npm run seed` and inspect **Station atlas**, or follow the [deterministic demo](DEMO.md). After that, a logged-in Cursor agent CLI can run the [live coding-agent workflow](LIVE.md). Keep keys out of any transcript you share. Replace every `PROJECT_ID`, `TASK_ID`, `CLAIM_ID` and version with values from the previous response.
+This tutorial uses the default local identities and a realistic review loop on a two-task project. Independent tasks can also be ready together; the seeded **Station atlas** board and the [deterministic demo](DEMO.md) show that branching case. Start with the [quick start](QUICKSTART.md). After that, a logged-in Cursor agent CLI can run the [live coding-agent workflow](LIVE.md). Keep keys out of any transcript you share. Replace every `PROJECT_ID`, `TASK_ID`, `CLAIM_ID` and version with values from the previous response.
 
 ## 1. Reviewer prepares work
 
@@ -49,7 +49,7 @@ If the worker still holds an old `claimId` after rejection, later `note` or `sub
 
 ## 6. Reviewer accepts
 
-After the revised result is in review, the reviewer approves it. Approval is final. “Publish the map” becomes **ready** only after every prerequisite is **done**.
+After the revised result is in review, the reviewer approves it. Approval is final. “Publish the map” becomes **ready** only after every prerequisite is **done**. On the seeded Station atlas project, that means both Verify station names and Draft legend.
 
 ## 7. Stale claim and version conflict
 

@@ -37,7 +37,7 @@ if (command === "backup") {
   initialize(home);
   const db = open(home, true);
   try {
-    const service = new Service(db, actors(home), Number(process.env.RR_LEASE_SECONDS ?? 1800) * 1000);
+    const service = new Service(db, actors(home), Number(process.env.RR_LEASE_SECONDS ?? 1800) * 1000, Date.now, home);
     const token = readFileSync(resolve(home, "reviewer.key"), "utf8").trim();
     const write = args => ({ key: randomUUID(), ...args });
     const listed = service.request(token, "projects", { status: "open", limit: 30 });
@@ -46,14 +46,29 @@ if (command === "backup") {
     if (existing) {
       const tasks = service.request(token, "tasks", { projectId: existing.id, limit: 30 });
       if (tasks.status !== 200) throw Error(tasks.error.message);
-      const titles = new Set(tasks.data.items.map(item => item.title));
-      if (!atlasTasks.every(title => titles.has(title)))
+      const byTitle = Object.fromEntries(tasks.data.items.map(item => [item.title, item]));
+      if (!atlasTasks.every(title => byTitle[title]))
         throw Error("Station atlas exists but is incomplete. Reset with: npm run demo:reset && npm run setup && npm run seed");
-      console.log(JSON.stringify({ projectId: existing.id, reused: true }));
+      let publish = service.request(token, "task", { taskId: byTitle["Publish the map"].id });
+      if (publish.status !== 200) throw Error(publish.error.message);
+      const legend = byTitle["Draft legend"];
+      const verify = byTitle["Verify station names"];
+      let upgraded = false;
+      const queued = status => status === "ready" || status === "blocked";
+      for (const required of [verify, legend]) {
+        if (queued(publish.data.status) && !publish.data.requires.includes(required.id)) {
+          publish = service.request(token, "dependency", write({
+            taskId: publish.data.id, version: publish.data.version, requires: required.id
+          }));
+          if (publish.status !== 200) throw Error(publish.error.message);
+          upgraded = true;
+        }
+      }
+      console.log(JSON.stringify({ projectId: existing.id, reused: true, upgraded }));
     } else {
       const created = service.request(token, "project_create", write({
         title: "Station atlas",
-        description: "Correct the sample station names in examples/station-atlas, then publish the map.",
+        description: "Verify station names and draft the legend independently, then publish the map after both are approved.",
         priority: 1,
         reference: "memory:project:atlas"
       }));
@@ -61,8 +76,8 @@ if (command === "backup") {
       const projectId = created.data.id;
       const briefs = [
         ["Verify station names", "Compare examples/station-atlas/stations.csv with the expected names in examples/station-atlas/README.md. Record evidence, then submit the corrected names. This task has no prerequisites."],
-        ["Publish the map", "Publish the atlas only after station names are approved. This task requires Verify station names."],
-        ["Draft legend", "Draft a short legend for the atlas. This task has no prerequisites."]
+        ["Publish the map", "Publish the atlas only after both Verify station names and Draft legend are approved."],
+        ["Draft legend", "Draft a short legend for the atlas. This task has no prerequisites and can proceed beside Verify station names."]
       ];
       const tasks = briefs.map(([title, description], index) => {
         const task = service.request(token, "task_create", write({
@@ -71,10 +86,14 @@ if (command === "backup") {
         if (task.status !== 200) throw Error(task.error.message);
         return task.data;
       });
-      const blocked = service.request(token, "dependency", write({
+      const first = service.request(token, "dependency", write({
         taskId: tasks[1].id, version: tasks[1].version, requires: tasks[0].id
       }));
-      if (blocked.status !== 200) throw Error(blocked.error.message);
+      if (first.status !== 200) throw Error(first.error.message);
+      const second = service.request(token, "dependency", write({
+        taskId: tasks[1].id, version: first.data.version, requires: tasks[2].id
+      }));
+      if (second.status !== 200) throw Error(second.error.message);
       console.log(JSON.stringify({ projectId, tasks: tasks.map(task => task.id) }));
     }
     protectDb();

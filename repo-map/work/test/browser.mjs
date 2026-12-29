@@ -65,7 +65,10 @@ async function signIn(page, key) {
 async function check(viewport, full) {
   const page = await browser.newPage({ viewport });
   await page.goto(origin + "/");
-  await page.getByRole("heading", { name: /Claim work once/i }).waitFor();
+  await page.getByRole("heading", { name: /Headless project management/i }).waitFor();
+  await page.getByRole("link", { name: "Bring a repository" }).waitFor();
+  await page.getByText("Draft legend").waitFor();
+  await page.getByText("Concurrency is per task, not per project.").waitFor();
   await page.keyboard.press("Tab");
   await page.getByRole("link", { name: "Skip to content" }).waitFor();
   await page.getByRole("link", { name: "Get started" }).click();
@@ -118,6 +121,8 @@ async function check(viewport, full) {
     await page.getByRole("button", { name: /^Verify names/ }).waitFor();
     await page.getByRole("button", { name: new RegExp("^" + title) }).click();
     await page.getByRole("button", { name: /^Verify names/ }).click();
+    await page.getByRole("heading", { name: "Handoff" }).waitFor();
+    await page.getByText("Next permitted actions").waitFor();
     await page.getByRole("button", { name: "Claim task" }).click();
     await page.getByRole("button", { name: "Renew claim" }).waitFor();
     await page.getByText(/remaining/).first().waitFor();
@@ -132,6 +137,10 @@ async function check(viewport, full) {
     await signIn(page, reviewer);
     await page.getByRole("heading", { name: "Waiting for review" }).waitFor();
     await page.getByRole("button", { name: /^Verify names/ }).click();
+    await page.getByRole("heading", { name: "What changed" }).waitFor();
+    await page.getByText("Agent-reported.", { exact: true }).waitFor();
+    await page.getByRole("heading", { name: "What remains uncertain" }).waitFor();
+    await page.getByRole("heading", { name: "What am I approving?" }).waitFor();
     await page.getByLabel("Rejection reason").fill("Include both terminals");
     await page.getByRole("button", { name: "Reject and request revision" }).click();
     await page.getByText("ready", { exact: true }).first().waitFor();
@@ -151,6 +160,12 @@ async function check(viewport, full) {
     await page.getByRole("button", { name: title }).click();
     await page.getByRole("button", { name: /^Publish the map/ }).click();
     await page.getByText("ready", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: title }).click();
+    await page.getByRole("button", { name: "All projects" }).click();
+    await page.getByRole("heading", { name: "Ready work" }).waitFor();
+    await page.getByRole("heading", { name: "Active work" }).waitFor();
+    await page.getByRole("heading", { name: "Blocked work" }).waitFor();
+    await page.getByRole("button", { name: /^Publish the map/ }).waitFor();
   }
 
   await page.goto(origin + "/missing-page");

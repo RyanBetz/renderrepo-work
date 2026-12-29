@@ -1,6 +1,6 @@
 # Quick start
 
-This is the first step after the landing page. Use Node **22.23.4** and the npm bundled with it. Confirm with `node -v`. If that is not `v22.23.4`, install Node 22.23.4, put it first on `PATH`, and check again. From a fresh checkout:
+Headless project management for humans and AI agents. This is the first step after the landing page. Use Node **22.23.4** and the npm bundled with it. Confirm with `node -v`. If that is not `v22.23.4`, install Node 22.23.4, put it first on `PATH`, and check again. From a fresh checkout:
 
 ```sh
 cd repo-map/work
@@ -25,12 +25,27 @@ On another system, open `.local/workspace/reviewer.key` and copy the contents. P
 ## First successful workflow
 
 1. Sign in to the console with the reviewer key and open **Station atlas**.
-2. Open **Verify station names**. It is ready because it has no prerequisites. **Draft legend** is also ready. **Publish the map** is blocked.
-3. In another terminal, run `npm run demo`. The script claims the task over MCP, rejects a competing claim, records evidence, rejects an incomplete result, approves the revision, and restarts a process against the same workspace. It does not call a model.
-4. Return to the console. It refreshes while the tab stays open. Confirm the owner, notes, rejection reason, approved result and unlocked dependent. A full page reload signs you out; paste the reviewer key again if that happens.
-5. Optional: generate an MCP client config with `npm run --silent mcp-config -- worker`. The included MCP client, the demo, and the Cursor agent CLI were exercised. Follow the [live coding-agent workflow](LIVE.md) only with an already logged-in client. That path uses a separate `.local/live-workspace`, not the finished demo project.
+2. Confirm **Verify station names** and **Draft legend** are ready. **Publish the map** is blocked and names both unfinished prerequisites.
+3. In another terminal, run `npm run demo`. The script uses isolated `.local/demo-workspace` data. Two workers claim the two ready tasks, a competing claim fails, approving one prerequisite leaves **Publish the map** blocked, and approving both makes it ready. It does not call a model, launch agents, or reset `.local/workspace`.
+4. Return to the console on the default workspace. It refreshes while the tab stays open. The seeded board is unchanged. A full page reload signs you out; paste the reviewer key again if that happens.
+5. Optional: generate an MCP client config with `npm run --silent mcp-config -- worker`. The included MCP client and the demo were exercised. Follow the [live coding-agent workflow](LIVE.md) only with an already logged-in client. That path uses a separate `.local/live-workspace`.
 
-The [demo guide](DEMO.md) lists the seven observations. The [tutorial](TUTORIAL.md) walks through the same loop by hand. See [the API](API.md) and [agent setup](AGENTS.md). No Slack, GitHub, Stripe or model account is required for the deterministic path. A full page reload signs the console out, because the key stays in memory.
+The [demo guide](DEMO.md) lists the six observations. The [tutorial](TUTORIAL.md) walks through a review loop by hand. See [the API](API.md) and [agent setup](AGENTS.md). No Slack, GitHub, Stripe or model account is required for the deterministic path. A full page reload signs the console out, because the key stays in memory.
+
+## Existing project
+
+After setup, bring a repository you selected:
+
+```sh
+npm run bring -- /absolute/path/to/repository examples/import.example.json
+npm run client-setup -- worker /absolute/path/to/repository
+```
+
+Read [bring a repository](PROJECT.md) for the access boundary, batch format and review packet. A later session should call `handoff` instead of asking you to repeat the briefing.
+
+## Daily resume
+
+Start HTTP against the same workspace, sign in, and open the unfinished task. The console shows the handoff next actions and, after submit, what changed, what was reported, what RenderRepo verified, and what remains uncertain. A worker client should call `handoff` before reclaiming.
 
 ## Reset and cleanup
 

@@ -26,7 +26,7 @@ function copyFixture() {
 
 initialize(home);
 const db = open(home, true);
-const service = new Service(db, actors(home), Number(process.env.RR_LEASE_SECONDS ?? 1800) * 1000);
+const service = new Service(db, actors(home), Number(process.env.RR_LEASE_SECONDS ?? 1800) * 1000, Date.now, home);
 const token = readFileSync(resolve(home, "reviewer.key"), "utf8").trim();
 const write = args => ({ key: randomUUID(), ...args });
 const listed = service.request(token, "projects", { status: "open", limit: 30 });

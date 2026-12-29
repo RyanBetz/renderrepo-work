@@ -1,24 +1,37 @@
 # Why RenderRepo exists
 
-RenderRepo is a local coordination layer for a human reviewer and coding agents. A worker or MCP client discovers ready work, claims it exclusively, records context, and submits a result. A reviewer rejects or approves. Approval unlocks dependent tasks.
+Headless project management for humans and AI agents.
 
-It does not run a model, edit a repository, open a pull request, or sandbox an agent.
+RenderRepo is a local project manager that people and coding agents share through the console, API and MCP. You organize projects and tasks, coordinate independent work, keep context across sessions, and review submitted results before dependent tasks proceed.
+
+It does not run a model, launch agents, sandbox an agent, or recreate a coding IDE. Registered repositories are inspected with fixed read-only Git commands.
+
+## What you accomplish
+
+- Organize projects and their tasks.
+- Coordinate multiple agents working on independent tasks.
+- Preserve context across sessions and handoffs.
+- See ownership, progress, blockers, and results.
+- Review submitted work before dependent tasks proceed.
+- Access the same project state through API, MCP, and the optional console.
+
+A project can have multiple ready or active tasks. Exclusive ownership applies per task. Only tasks with unmet prerequisites remain blocked. Approving a task can make zero, one, or several dependent tasks ready.
 
 ## The workflow it improves
 
 A developer running one or more coding agents needs answers that a conversation transcript does not keep reliably:
 
-- Which task is actually ready
-- Who owns it right now
-- Why a second agent must not start the same task
+- Which tasks are actually ready
+- Who owns each active task right now
+- Why a second agent must not start a task that already has an owner
 - What evidence accompanied the work
 - Why a result was rejected
-- What became available after approval
+- Which dependent tasks became available after approval
 - What a later session can resume from disk
 
 ## Who has this problem
 
-Developers who already use coding agents on one trusted machine, and who want a human approval step before the next task starts. This is a local workflow. It is not a hosted team tracker.
+Developers who already use coding agents on one trusted machine, and who want shared project state with a human review step before dependent work proceeds. This is a local workflow. It is not a hosted team tracker.
 
 ## Why not the usual alternatives
 
@@ -30,22 +43,24 @@ Developers who already use coding agents on one trusted machine, and who want a 
 
 These comparisons are about coordination mechanics, not product quality. GitHub Issues remain the better place for public discussion and repository history.
 
-## The implemented advantage
+## The implemented mechanisms
 
 The work service stores one SQLite workspace and applies the same rules over the console, loopback HTTP, JSON lines and MCP:
 
 - Readiness is computed. A task stays **blocked** until every prerequisite is **approved**.
-- A claim is atomic and versioned. A competing claim of the same observed version fails.
+- A claim is atomic and versioned. A competing claim of the same observed version fails. Other ready tasks stay available.
 - A claim is a lease. Only the current holder can renew, note, submit or release. An expired or replaced `claimId` is fenced.
-- Submit moves work to **review**. A reviewer who is not the current owner can reject or approve. Approval is final and can unlock dependents.
+- Submit moves work to **review**. A reviewer who is not the current owner can reject or approve. Approval is final and can make eligible dependents ready.
 - Notes, evidence references, rejection reasons and results stay in activity after restart.
+
+Those mechanisms sit under the product path. Visitors do not need the protocol to understand the work.
 
 ## What a stranger can try
 
-Seed the sample project, open the console, and run the deterministic demo. The demo uses the real API and MCP server. It does not call a model or edit `examples/station-atlas`. A separate live run used the Cursor agent CLI over MCP on an isolated live workspace: it edited a fixture copy, survived a competing claim, revised after rejection, and resumed in later sessions. See the [live coding-agent workflow](LIVE.md). Claude Desktop was not connected. After the demo, do not point that live run at the finished default workspace.
+Seed the sample project, open the console, and run the deterministic demo. The seeded **Station atlas** board starts with two ready tasks and one task blocked on both. The demo uses isolated data, the real API and MCP server, and no model. A separate live run used the Cursor agent CLI over MCP on an isolated live workspace. See the [live coding-agent workflow](LIVE.md). Claude Desktop was not connected.
 
 See the [demo](DEMO.md) and [quick start](QUICKSTART.md). The sample files are `examples/station-atlas/stations.csv` and `examples/station-atlas/README.md`.
 
 ## Limits
 
-Coordination state is not a security sandbox. Approval metadata does not stop an external agent from modifying files. Anyone who can read the workspace keys can act as that actor. HTTP stays on loopback. Read [limitations](LIMITATIONS.md).
+Coordination state is not a security sandbox. Approval metadata does not stop an external agent from modifying files. Anyone who can read the workspace keys can act as that actor. HTTP stays on loopback. RenderRepo coordinates external agents. It does not automatically launch or parallelize their execution. Read [limitations](LIMITATIONS.md).

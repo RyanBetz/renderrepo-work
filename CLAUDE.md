@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Product
 
-**RenderRepo** is a local headless project manager under `repo-map/work/`:
+**RenderRepo** is headless project management for humans and AI agents. The local work service lives under `repo-map/work/`:
 
 1. Create a workspace, then create projects and dependent tasks.
 2. Humans use the console. Agents use MCP, HTTP or JSON lines.

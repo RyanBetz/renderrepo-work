@@ -2,6 +2,10 @@
 
 RenderRepo stores one workspace in a local SQLite file under `.local/workspace` by default. Reviewers define projects and tasks. Workers, including agents, claim ready tasks. Reviewers accept results. Every write is attributed and recorded.
 
+## Parallel work
+
+A project can have multiple ready or active tasks. Independent tasks can proceed concurrently. Exclusive ownership applies per task, not per project. Only tasks with unmet prerequisites remain blocked. Approving a task can make zero, one, or several dependent tasks ready. RenderRepo coordinates external agents. It does not automatically launch or parallelize their execution.
+
 ## Roles
 
 - **Reviewer** creates projects and tasks, edits queued work, changes dependencies, comments, rejects and approves. Sign in with `reviewer.key`.
@@ -30,7 +34,7 @@ If a write uses an expired or replaced claim, the service returns `stale_claim`.
 
 ## Dependencies
 
-A reviewer may add or remove prerequisites only while the dependent task is queued. Edges must stay inside one project and must not create a cycle. A dependent stays blocked until every prerequisite is `done`. Rejection returns work to `ready` and does not unlock dependents.
+A reviewer may add or remove prerequisites only while the dependent task is queued. Edges must stay inside one project and must not create a cycle. A dependent stays blocked until every prerequisite is `done`. Rejection returns work to `ready` and does not make dependents ready.
 
 ## Concurrency and retries
 

@@ -14,7 +14,9 @@ const source = "/docs/packaging.html";
 
 const pages = [
   ["index", "Quick start", "QUICKSTART.md"],
+  ["project", "Bring a repository", "PROJECT.md"],
   ["demo", "Demo", "DEMO.md"],
+  ["payoff", "Payoff demo", "PAYOFF.md"],
   ["live", "Live agent", "LIVE.md"],
   ["why", "Why", "WHY.md"],
   ["concepts", "Concepts", "CONCEPTS.md"],
@@ -28,7 +30,9 @@ const pages = [
   ["limitations", "Limitations", "LIMITATIONS.md"],
   ["release", "Release", "RELEASE.md"],
   ["scan", "Scanner", "SCAN.md"],
-  ["packaging", "Packaging", "PACKAGING.md"]
+  ["packaging", "Packaging", "PACKAGING.md"],
+  ["audit", "0.3 audit", "AUDIT.md"],
+  ["backlog", "0.4 backlog", "BACKLOG.md"]
 ];
 
 function write(name, content) {
@@ -54,7 +58,7 @@ function shell({ title, body, current, extraHead = "", scripts = "" }) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${html(title)} · RenderRepo</title>
-  <meta name="description" content="Local coordination for a human reviewer and coding agents: exclusive claims, recorded context, and approval before the next task.">
+  <meta name="description" content="Headless project management for humans and AI agents. Coordinate projects, carry context across sessions, and review work before dependent tasks proceed.">
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/site.css">
   ${extraHead}
@@ -98,6 +102,10 @@ function renderMarkdown(source) {
         "OPERATIONS.md": "/docs/operations.html",
         "QUICKSTART.md": "/docs/",
         "DEMO.md": "/docs/demo.html",
+        "PROJECT.md": "/docs/project.html",
+        "PAYOFF.md": "/docs/payoff.html",
+        "AUDIT.md": "/docs/audit.html",
+        "BACKLOG.md": "/docs/backlog.html",
         "WHY.md": "/docs/why.html",
         "CONCEPTS.md": "/docs/concepts.html",
         "TUTORIAL.md": "/docs/tutorial.html",
@@ -152,9 +160,10 @@ copyFileSync(join(web, "mark.svg"), join(out, "mark.svg"));
 mkdirSync(join(out, "examples"), { recursive: true });
 mkdirSync(join(out, "test"), { recursive: true });
 mkdirSync(join(out, "source"), { recursive: true });
-for (const name of ["client.mjs", "call.mjs", "mcp.json"])
+for (const name of ["client.mjs", "call.mjs", "mcp.json", "import.example.json", "agent-instructions.md"])
   copyFileSync(join(root, "examples", name), join(out, "examples", name));
 copyFileSync(join(root, "test/demo.mjs"), join(out, "test/demo.mjs"));
+copyFileSync(join(root, "test/payoff.mjs"), join(out, "test/payoff.mjs"));
 copyFileSync(join(root, ".env.example"), join(out, "env.example"));
 const parentReadme = join(root, "../../README.md");
 const parentContributing = join(root, "../../CONTRIBUTING.md");
@@ -170,7 +179,7 @@ if (existsSync(join(web, "screenshots"))) {
 
 const landing = readFileSync(join(web, "landing.html"), "utf8");
 write("index.html", shell({
-  title: "Claim work once, then review it",
+  title: "Headless project management for humans and AI agents",
   current: "/",
   body: landing,
   scripts: `<script src="/site.js"></script>`

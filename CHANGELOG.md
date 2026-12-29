@@ -5,7 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-29
+
+### Added
+
+- Bring-your-own-repository import, versioned handoff packets, structured review evidence, read-only Git inspection, worker client-setup, and a labeled simulated payoff demo
+- Headless project management positioning for humans and AI agents, a branching Station atlas seed, an isolated parallel demo, and console queues for ready, active, review and blocked work
+
+## [0.3.0] - 2026-12-28
 
 ### Added
 

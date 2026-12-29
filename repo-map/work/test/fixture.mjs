@@ -23,7 +23,7 @@ export function fixture(t) {
   const reopen = () => {
     db?.close();
     db = open(home, true);
-    service = new Service(db, actors(home), 1000, () => now);
+    service = new Service(db, actors(home), 1000, () => now, home);
   };
   t.after(() => { db?.close(); rmSync(home, { recursive: true, force: true }); });
   reopen();

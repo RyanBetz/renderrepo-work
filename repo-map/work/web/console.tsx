@@ -5,13 +5,35 @@ type Role = "reviewer" | "worker";
 type Actor = { name: string; role: Role };
 type Project = {
   id: string; title: string; description: string; priority: number; owner: string;
-  reference: string | null; status: "open" | "completed"; updatedAt: number;
+  reference: string | null; repository?: string | null; status: "open" | "completed"; updatedAt: number;
   counts?: Record<string, number>; total?: number;
+  access?: { will: string[]; willNot: string[] };
 };
 type Task = {
   id: string; projectId: string; title: string; description: string; priority: number;
   owner: string | null; status: string; version: number; claimId: string | null;
   expiresAt: number | null; result: string | null; requires: string[]; updatedAt: number;
+  acceptance?: string | null;
+};
+type ReviewPacket = {
+  whatChanged: string | null; patch: string | null; acceptance: string | null; approving: string;
+  uncertainty: string[];
+  evidence: {
+    reported: { label: string; summary: string | null; branch: string | null; commit: string | null; checks: { name: string; outcome: string; detail?: string }[]; criteria: { text: string; addressed: boolean; note?: string }[]; risks: string | null };
+    verified: { label: string; snapshot: { head: string | null; branch: string | null; dirty: boolean | null; status: string[] } | null };
+    current: { head: string | null; dirty: boolean | null } | null;
+    changedSinceSubmit: boolean;
+  };
+};
+type HandoffPacket = {
+  kind: string; generatedSummary: null; next: string[]; truncated: boolean; notice: string | null;
+  project: { objective: string; repository: string | null };
+  task: { acceptance: string | null };
+  readiness: { reason: string; blockers: { title: string; status: string; result: string | null }[] };
+  owner: { name: string | null; expiresAt: number | null };
+  review: { latestRejection: { reason: string } | null; previousResult: string | null };
+  progress: { text: string }[]; decisions: { text: string }[];
+  artifacts: { text: string; reference: string | null }[];
 };
 type EventItem = { seq: number; actor: string; action: string; at: number; taskId: string | null; details: Record<string, unknown> };
 type Page<T> = { items: T[]; next: number | null };
@@ -20,7 +42,7 @@ type SortMode = "priority" | "updated";
 type QueuedTask = Task & { projectTitle: string };
 
 const writeActions = new Set([
-  "project_create", "task_create", "task_edit", "comment", "dependency", "claim",
+  "project_create", "project_bind", "project_import", "task_create", "task_edit", "comment", "dependency", "claim",
   "renew", "release", "note", "submit", "reject", "approve"
 ]);
 const HOME_BOUND = 500;
@@ -71,7 +93,7 @@ function nextAction(actor: Actor, task: Task, rejection: string | null, expired 
   if (task.status === "done") return "This task is complete. No further action is available.";
   if (task.status === "blocked") return "Wait until every unfinished prerequisite is approved. Then a worker can claim this task.";
   if (task.status === "review") {
-    if (actor.role === "reviewer") return "Read the result, then reject with a reason or accept the work.";
+    if (actor.role === "reviewer") return "Read what changed, which evidence was reported or verified, and what remains uncertain, then reject or approve.";
     return "Wait for a reviewer to reject or approve this result.";
   }
   if (task.status === "active" && expired) return "This claim expired. Reload the task, then reclaim if it is ready.";
@@ -182,10 +204,15 @@ function App() {
   const [taskHistory, setTaskHistory] = useState<EventItem[]>([]);
   const [readyQueue, setReadyQueue] = useState<QueuedTask[]>([]);
   const [claimQueue, setClaimQueue] = useState<QueuedTask[]>([]);
+  const [activeQueue, setActiveQueue] = useState<QueuedTask[]>([]);
   const [reviewQueue, setReviewQueue] = useState<QueuedTask[]>([]);
+  const [blockedQueue, setBlockedQueue] = useState<QueuedTask[]>([]);
+  const [homeCatalog, setHomeCatalog] = useState<Record<string, Task>>({});
   const [projectNext, setProjectNext] = useState<number | null>(null);
   const [taskNext, setTaskNext] = useState<number | null>(null);
   const [activityNext, setActivityNext] = useState<number | null>(null);
+  const [reviewPacket, setReviewPacket] = useState<ReviewPacket | null>(null);
+  const [handoff, setHandoff] = useState<HandoffPacket | null>(null);
   const [filter, setFilter] = useState({ status: "", priority: "", owner: "" });
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortMode>("priority");
@@ -256,28 +283,32 @@ function App() {
     }
     const titles = Object.fromEntries(portfolio.map(item => [item.id, item.title]));
     const scan = portfolio.filter(item => item.status === "open");
-    if (identity.role === "worker") {
-      const ready: QueuedTask[] = [];
-      const claims: QueuedTask[] = [];
-      for (const item of scan) {
-        const readyPage = await collect(after => call("tasks", { projectId: item.id, status: "ready", limit: PAGE_LIMIT, ...(after != null ? { after } : {}) }) as Promise<Page<Task>>);
-        const owned = await collect(after => call("tasks", { projectId: item.id, owner: identity.name, limit: PAGE_LIMIT, ...(after != null ? { after } : {}) }) as Promise<Page<Task>>);
-        ready.push(...readyPage.items.map(row => ({ ...row, projectTitle: titles[row.projectId] ?? item.title })));
-        claims.push(...owned.items.filter(row => row.status === "active").map(row => ({ ...row, projectTitle: titles[row.projectId] ?? item.title })));
+    const ready: QueuedTask[] = [];
+    const claims: QueuedTask[] = [];
+    const active: QueuedTask[] = [];
+    const waiting: QueuedTask[] = [];
+    const blocked: QueuedTask[] = [];
+    const catalog: Record<string, Task> = {};
+    for (const item of scan) {
+      const page = await collect(after => call("tasks", { projectId: item.id, limit: PAGE_LIMIT, ...(after != null ? { after } : {}) }) as Promise<Page<Task>>);
+      for (const row of page.items) {
+        catalog[row.id] = row;
+        const queued = { ...row, projectTitle: titles[row.projectId] ?? item.title };
+        if (row.status === "ready") ready.push(queued);
+        if (row.status === "active") {
+          active.push(queued);
+          if (identity.role === "worker" && row.owner === identity.name) claims.push(queued);
+        }
+        if (row.status === "review") waiting.push(queued);
+        if (row.status === "blocked") blocked.push(queued);
       }
-      setReadyQueue(sortTasks(ready, "priority") as QueuedTask[]);
-      setClaimQueue(sortTasks(claims, "updated") as QueuedTask[]);
-      setReviewQueue([]);
-    } else {
-      const waiting: QueuedTask[] = [];
-      for (const item of scan) {
-        const page = await collect(after => call("tasks", { projectId: item.id, status: "review", limit: PAGE_LIMIT, ...(after != null ? { after } : {}) }) as Promise<Page<Task>>);
-        waiting.push(...page.items.map(row => ({ ...row, projectTitle: titles[row.projectId] ?? item.title })));
-      }
-      setReviewQueue(sortTasks(waiting, "priority") as QueuedTask[]);
-      setReadyQueue([]);
-      setClaimQueue([]);
     }
+    setHomeCatalog(catalog);
+    setReadyQueue(sortTasks(ready, "priority") as QueuedTask[]);
+    setActiveQueue(sortTasks(active, "updated") as QueuedTask[]);
+    setReviewQueue(sortTasks(waiting, "priority") as QueuedTask[]);
+    setBlockedQueue(sortTasks(blocked, "priority") as QueuedTask[]);
+    setClaimQueue(identity.role === "worker" ? sortTasks(claims, "updated") as QueuedTask[] : []);
   }, [call]);
 
   const fillCatalog = useCallback(async (projectId: string, seed: Task[]) => {
@@ -339,7 +370,9 @@ function App() {
         setActivityNext(activityCursor);
         depthRef.current.activity = shown.length;
         await loadTaskHistory(current.projectId, current.id);
-        setReadyQueue([]); setClaimQueue([]); setReviewQueue([]);
+        setReviewPacket(await call("review", { taskId: current.id }) as ReviewPacket);
+        setHandoff(await call("handoff", { taskId: current.id }) as HandoffPacket);
+        setReadyQueue([]); setClaimQueue([]); setActiveQueue([]); setReviewQueue([]); setBlockedQueue([]); setHomeCatalog({});
       } else if (loc.projectId) {
         const parent = await call("project", { projectId: loc.projectId }) as Project;
         setProject(parent);
@@ -372,9 +405,12 @@ function App() {
         depthRef.current.activity = shown.length;
         setTask(null);
         setTaskHistory([]);
-        setReadyQueue([]); setClaimQueue([]); setReviewQueue([]);
+        setReviewPacket(null);
+        setHandoff(null);
+        setReadyQueue([]); setClaimQueue([]); setActiveQueue([]); setReviewQueue([]); setBlockedQueue([]); setHomeCatalog({});
       } else {
         setProject(null); setTask(null); setTasks([]); setActivity([]); setTaskHistory([]); setCatalog({});
+        setReviewPacket(null); setHandoff(null);
         setTaskNext(null); setActivityNext(null);
         await loadHome(actor, listed.items, listed.next);
       }
@@ -452,14 +488,14 @@ function App() {
         <p className="eyebrow">First run</p>
         <h1>Sign in to this workspace</h1>
         <p>After <code>npm run setup</code>, keys live in <code>.local/workspace</code>. Humans who create and review work paste <code>reviewer.key</code>. Agents use <code>worker.key</code> or <code>peer.key</code>. Copy a key without printing it. The console keeps the key in memory and never writes it to browser storage. A full page reload signs you out.</p>
-        <p>The workflow is: create tasks, claim ready work, submit a result, then reject or approve. For the sample Station atlas project, run <code>npm run seed</code> before sign-in. Otherwise a reviewer creates a project and tasks after sign-in. A worker opens Ready work and claims a task.</p>
+        <p>Headless project management for humans and AI agents. Seed Station atlas with <code>npm run seed</code>, or bring an existing repository with <code>npm run bring</code>. Independent tasks can be ready together. Different workers can claim different ready tasks. A reviewer inspects submitted work before dependent tasks proceed.</p>
         {health === "checking" && <p>Checking the local service…</p>}
         {fault && <Banner fault={fault} />}
         <form className="stack" onSubmit={signIn}>
           <label>Workspace key<input type="password" autoComplete="off" value={draft} onChange={e => setDraft(e.target.value)} required /></label>
           <button className="btn solid" disabled={busy || !draft.trim()}>{busy ? "Checking…" : "Continue"}</button>
         </form>
-        <p className="caption">Need a workspace? Follow the <a href="/docs/">quick start</a>, then run <code>npm run setup</code> and <code>npm run seed</code>. Next step after sign-in: open Station atlas or create a project; workers claim ready work.</p>
+        <p className="caption">Need a workspace? Follow the <a href="/docs/">quick start</a>, then run <code>npm run setup</code> and <code>npm run seed</code>. After sign-in, open Station atlas: Verify station names and Draft legend are ready, and Publish the map stays blocked until both are approved.</p>
       </main>
     );
   }
@@ -473,7 +509,7 @@ function App() {
         </div>
         <div className="actions">
           <a className="btn" href="/docs/tutorial.html">Tutorial</a>
-          <button className="btn" type="button" onClick={() => { setActor(null); setToken(""); setProjects([]); setProject(null); setTask(null); setTasks([]); setActivity([]); setTaskHistory([]); setReadyQueue([]); setClaimQueue([]); setReviewQueue([]); setFault(null); go("/console/"); }}>Sign out</button>
+          <button className="btn" type="button" onClick={() => { setActor(null); setToken(""); setProjects([]); setProject(null); setTask(null); setTasks([]); setActivity([]); setTaskHistory([]); setReadyQueue([]); setClaimQueue([]); setActiveQueue([]); setReviewQueue([]); setBlockedQueue([]); setHomeCatalog({}); setReviewPacket(null); setHandoff(null); setFault(null); go("/console/"); }}>Sign out</button>
         </div>
       </div>
       {health === "down" && <Banner fault={{ status: 0, code: "disconnected", message: "The local service stopped responding." }} onRetry={() => void refreshHealth()} />}
@@ -485,7 +521,7 @@ function App() {
           {actor.role === "worker" ? (
             <section>
               <h1>Ready work</h1>
-              <p className="muted">Claim a ready task from an open project. The claim uses the version shown here.</p>
+              <p className="muted">Claim a ready task from an open project. Other ready tasks stay available to other workers. The claim uses the version shown here.</p>
               <h2>Ready work queue</h2>
               {readyQueue.length === 0 ? <p className="empty">No ready tasks in open projects. Check back after a reviewer creates work or a claim is released.</p> :
                 <ul className="cards">{readyQueue.map(item => (
@@ -511,7 +547,7 @@ function App() {
           ) : (
             <section>
               <h1>Waiting for review</h1>
-              <p className="muted">Submitted tasks from open projects appear here. Open a task to reject or approve it.</p>
+              <p className="muted">Submitted tasks from open projects appear here. Open a task to reject or approve it. Approval can make zero, one, or several dependent tasks ready.</p>
               {reviewQueue.length === 0 ? <p className="empty">No tasks are waiting for review.</p> :
                 <ul className="cards">{reviewQueue.map(item => (
                   <li key={item.id}>
@@ -523,6 +559,66 @@ function App() {
                 ))}</ul>}
             </section>
           )}
+          <section className="queue">
+            <h2>Active work</h2>
+            <p className="muted">Each active task has one owner. Independent tasks can be active together.</p>
+            {activeQueue.length === 0 ? <p className="empty">No active claims.</p> :
+              <ul className="cards">{activeQueue.map(item => (
+                <li key={item.id}>
+                  <button className="card-link" type="button" onClick={() => go("/console/tasks/" + item.id)}>
+                    <span className="row"><strong>{item.title}</strong><Pill status={item.status} /></span>
+                    <span className="muted">{item.projectTitle} · Owner {item.owner ?? "Unclaimed"} · {remaining(item.expiresAt, Date.now())}</span>
+                  </button>
+                </li>
+              ))}</ul>}
+          </section>
+          {actor.role === "worker" && (
+            <section className="queue">
+              <h2>Waiting for review</h2>
+              <p className="muted">Submitted tasks wait here until a reviewer rejects or approves them.</p>
+              {reviewQueue.length === 0 ? <p className="empty">No tasks are waiting for review.</p> :
+                <ul className="cards">{reviewQueue.map(item => (
+                  <li key={item.id}>
+                    <button className="card-link" type="button" onClick={() => go("/console/tasks/" + item.id)}>
+                      <span className="row"><strong>{item.title}</strong><Pill status={item.status} /></span>
+                      <span className="muted">{item.projectTitle} · {item.owner ?? "Unclaimed"}</span>
+                    </button>
+                  </li>
+                ))}</ul>}
+            </section>
+          )}
+          {actor.role === "reviewer" && (
+            <section className="queue">
+              <h2>Ready work</h2>
+              <p className="muted">Ready tasks can be claimed by workers. A project can have more than one ready task.</p>
+              {readyQueue.length === 0 ? <p className="empty">No ready tasks in open projects.</p> :
+                <ul className="cards">{readyQueue.map(item => (
+                  <li key={item.id}>
+                    <button className="card-link" type="button" onClick={() => go("/console/tasks/" + item.id)}>
+                      <span className="row"><strong>{item.title}</strong><Pill status={item.status} /></span>
+                      <span className="muted">{item.projectTitle} · Priority {item.priority} · Unclaimed</span>
+                    </button>
+                  </li>
+                ))}</ul>}
+            </section>
+          )}
+          <section className="queue">
+            <h2>Blocked work</h2>
+            <p className="muted">Only tasks with unmet prerequisites stay blocked. The unfinished names are listed on each task.</p>
+            {blockedQueue.length === 0 ? <p className="empty">No blocked tasks in open projects.</p> :
+              <ul className="cards">{blockedQueue.map(item => {
+                const blockers = unfinishedPrereqs(item, homeCatalog);
+                return (
+                  <li key={item.id}>
+                    <button className="card-link" type="button" onClick={() => go("/console/tasks/" + item.id)}>
+                      <span className="row"><strong>{item.title}</strong><Pill status={item.status} /></span>
+                      <span className="muted">{item.projectTitle} · Priority {item.priority}</span>
+                      {blockers.length > 0 && <span className="muted">Unfinished prerequisites: {blockers.join(", ")}</span>}
+                    </button>
+                  </li>
+                );
+              })}</ul>}
+          </section>
           <section>
             <div className="row">
               <h2>Projects</h2>
@@ -547,6 +643,7 @@ function App() {
           <p><button className="text-link" type="button" onClick={() => go("/console/")}>All projects</button></p>
           <div className="row"><h1>{project.title}</h1><Pill status={project.status} /></div>
           <p>{project.description}</p>
+          {project.repository && <p className="muted">Registered repository: <code>{project.repository}</code>. RenderRepo inspects Git there with fixed read-only commands. It does not write files or fetch URLs.</p>}
           {project.counts && <p className="counts">{Object.entries(project.counts).map(([name, n]) => <span key={name}><Pill status={name} /> {n}</span>)}</p>}
           <form className="filters" onSubmit={e => { e.preventDefault(); void load(); }}>
             <label>Status
@@ -597,6 +694,7 @@ function App() {
         <TaskDetail
           actor={actor} project={project} task={task} tasks={tasks} activity={activity}
           activityNext={activityNext} rejection={rejection} lookup={catalog}
+          reviewPacket={reviewPacket} handoff={handoff}
           onBack={() => go("/console/projects/" + project.id)}
           onOpen={id => go("/console/tasks/" + id)}
           onMutate={mutate}
@@ -612,12 +710,15 @@ function ProjectForm({ onCreate }: { onCreate: (values: Record<string, unknown>)
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState(2);
+  const [repository, setRepository] = useState("");
   return (
-    <form className="stack panel" onSubmit={e => { e.preventDefault(); onCreate({ title, description, priority }); setTitle(""); setDescription(""); }}>
+    <form className="stack panel" onSubmit={e => { e.preventDefault(); onCreate({ title, description, priority, ...(repository ? { repository } : {}) }); setTitle(""); setDescription(""); setRepository(""); }}>
       <h2>Create project</h2>
       <label>Title<input value={title} onChange={e => setTitle(e.target.value)} required maxLength={160} /></label>
       <label>Description<textarea value={description} onChange={e => setDescription(e.target.value)} required maxLength={4000} /></label>
       <label>Priority<input type="number" min={1} max={5} value={priority} onChange={e => setPriority(Number(e.target.value))} /></label>
+      <label>Repository path<input value={repository} onChange={e => setRepository(e.target.value)} placeholder="/absolute/path/to/repository" /></label>
+      <p className="muted">Optional. Use an absolute path you selected. RenderRepo will store that path and later inspect Git with fixed read-only commands. It will not scan your home directory, write the repository, run task text as a command, or fetch URLs.</p>
       <button className="btn solid">Create project</button>
     </form>
   );
@@ -627,20 +728,23 @@ function TaskForm({ onCreate }: { onCreate: (values: Record<string, unknown>) =>
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState(2);
+  const [acceptance, setAcceptance] = useState("");
   return (
-    <form className="stack panel" onSubmit={e => { e.preventDefault(); onCreate({ title, description, priority }); setTitle(""); setDescription(""); }}>
+    <form className="stack panel" onSubmit={e => { e.preventDefault(); onCreate({ title, description, priority, ...(acceptance ? { acceptance } : {}) }); setTitle(""); setDescription(""); setAcceptance(""); }}>
       <h2>Create task</h2>
       <label>Title<input value={title} onChange={e => setTitle(e.target.value)} required maxLength={160} /></label>
       <label>Description<textarea value={description} onChange={e => setDescription(e.target.value)} required maxLength={4000} /></label>
+      <label>Acceptance criteria<textarea value={acceptance} onChange={e => setAcceptance(e.target.value)} maxLength={4000} /></label>
       <label>Priority<input type="number" min={1} max={5} value={priority} onChange={e => setPriority(Number(e.target.value))} /></label>
       <button className="btn solid">Create task</button>
     </form>
   );
 }
 
-function TaskDetail({ actor, project, task, tasks, activity, activityNext, rejection, lookup, onBack, onOpen, onMutate, onReload, onMore }: {
+function TaskDetail({ actor, project, task, tasks, activity, activityNext, rejection, lookup, reviewPacket, handoff, onBack, onOpen, onMutate, onReload, onMore }: {
   actor: Actor; project: Project; task: Task; tasks: Task[]; activity: EventItem[];
   activityNext: number | null; rejection: string | null; lookup: Record<string, Task>;
+  reviewPacket: ReviewPacket | null; handoff: HandoffPacket | null;
   onBack: () => void; onOpen: (id: string) => void;
   onMutate: (action: string, args: Record<string, unknown>) => Promise<void>;
   onReload: () => void;
@@ -649,6 +753,13 @@ function TaskDetail({ actor, project, task, tasks, activity, activityNext, rejec
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description);
   const [priority, setPriority] = useState(task.priority);
+  const [acceptance, setAcceptance] = useState(task.acceptance ?? "");
+  const [summary, setSummary] = useState("");
+  const [checks, setChecks] = useState("");
+  const [risks, setRisks] = useState("");
+  const [commit, setCommit] = useState("");
+  const [branch, setBranch] = useState("");
+  const [addressed, setAddressed] = useState(false);
   const [comment, setComment] = useState("");
   const [note, setNote] = useState("");
   const [kind, setKind] = useState("progress");
@@ -662,7 +773,7 @@ function TaskDetail({ actor, project, task, tasks, activity, activityNext, rejec
   useEffect(() => {
     if (seen.current.id === task.id && seen.current.version === task.version) return;
     seen.current = { id: task.id, version: task.version };
-    setTitle(task.title); setDescription(task.description); setPriority(task.priority); setResult(task.result ?? "");
+    setTitle(task.title); setDescription(task.description); setPriority(task.priority); setAcceptance(task.acceptance ?? ""); setResult(task.result ?? ""); setSummary(""); setChecks(""); setRisks(""); setCommit(""); setBranch(""); setAddressed(false);
     setComment(""); setNote(""); setReference(""); setReason(""); setRequires("");
   }, [task]);
   useEffect(() => {
@@ -692,6 +803,23 @@ function TaskDetail({ actor, project, task, tasks, activity, activityNext, rejec
       <p><button className="text-link" type="button" onClick={onBack}>{project.title}</button></p>
       <div className="row"><h1>{task.title}</h1><Pill status={task.status} /></div>
       <p>{task.description}</p>
+      {task.acceptance && <p className="panel"><strong>Acceptance criteria.</strong> {task.acceptance}</p>}
+      {handoff && (
+        <div className="stack panel">
+          <h2>Handoff</h2>
+          <p className="muted">Recorded facts only. No generated summary. {handoff.notice ?? ""}</p>
+          <p><strong>Objective.</strong> {handoff.project.objective}</p>
+          {handoff.task.acceptance && <p><strong>Acceptance.</strong> {handoff.task.acceptance}</p>}
+          <p><strong>Readiness.</strong> {handoff.readiness.reason}</p>
+          {handoff.readiness.blockers.length > 0 && <ul>{handoff.readiness.blockers.map(item => <li key={item.title}>{item.title} is {item.status}{item.result ? " · " + item.result : ""}</li>)}</ul>}
+          <p><strong>Owner.</strong> {handoff.owner.name ?? "Unclaimed"}{handoff.owner.expiresAt ? " until " + stamp(handoff.owner.expiresAt) : ""}</p>
+          {handoff.decisions.length > 0 && <p><strong>Latest decision.</strong> {handoff.decisions.at(-1)?.text}</p>}
+          {handoff.progress.length > 0 && <p><strong>Latest progress.</strong> {handoff.progress.at(-1)?.text}</p>}
+          {handoff.review.latestRejection && <p className="banner warn"><strong>Previous review.</strong> {handoff.review.latestRejection.reason}</p>}
+          {handoff.artifacts.length > 0 && <p><strong>Artifact.</strong> {handoff.artifacts.at(-1)?.text}{handoff.artifacts.at(-1)?.reference ? " · " + handoff.artifacts.at(-1)?.reference : ""}</p>}
+          <p><strong>Next permitted actions.</strong> {handoff.next.join(", ")}</p>
+        </div>
+      )}
       <p className="banner">{nextAction(actor, task, rejection, expired)}</p>
       {rejection && <p className="banner warn">Latest rejection: {rejection}</p>}
       {(expired || (expiredNotice && task.status === "ready")) && (
@@ -727,10 +855,11 @@ function TaskDetail({ actor, project, task, tasks, activity, activityNext, rejec
         </form>
       )}
       {actor.role === "reviewer" && queued && (
-        <form className="stack panel" onSubmit={e => { e.preventDefault(); void onMutate("task_edit", { ...target, title, description, priority }); }}>
+        <form className="stack panel" onSubmit={e => { e.preventDefault(); void onMutate("task_edit", { ...target, title, description, priority, ...(acceptance ? { acceptance } : {}) }); }}>
           <h2>Edit queued task</h2>
           <label>Title<input value={title} onChange={e => setTitle(e.target.value)} required /></label>
           <label>Description<textarea value={description} onChange={e => setDescription(e.target.value)} required /></label>
+          <label>Acceptance criteria<textarea value={acceptance} onChange={e => setAcceptance(e.target.value)} /></label>
           <label>Priority<input type="number" min={1} max={5} value={priority} onChange={e => setPriority(Number(e.target.value))} /></label>
           <button className="btn">Save changes</button>
         </form>
@@ -757,13 +886,49 @@ function TaskDetail({ actor, project, task, tasks, activity, activityNext, rejec
             <label>Reference<input value={reference} onChange={e => setReference(e.target.value)} placeholder="memory:evidence:example or https://…" /></label>
             <button className="btn">Record note</button>
           </form>
-          <form className="stack" onSubmit={e => { e.preventDefault(); void onMutate("submit", { ...lease, result }); }}>
+          <form className="stack" onSubmit={e => {
+            e.preventDefault();
+            const submission = {
+              summary: summary || result,
+              ...(branch ? { branch } : {}),
+              ...(commit ? { commit } : {}),
+              ...(checks ? { checks: [{ name: "reported check", outcome: "unknown" as const, detail: checks }] } : {}),
+              ...(risks ? { risks } : {}),
+              ...(task.acceptance ? { criteria: [{ text: task.acceptance, addressed }] } : {})
+            };
+            void onMutate("submit", { ...lease, result, submission });
+          }}>
             <label>Result<textarea value={result} onChange={e => setResult(e.target.value)} required /></label>
+            <label>Change summary<textarea value={summary} onChange={e => setSummary(e.target.value)} /></label>
+            <label>Branch<input value={branch} onChange={e => setBranch(e.target.value)} /></label>
+            <label>Commit<input value={commit} onChange={e => setCommit(e.target.value)} placeholder="Optional hex commit id" /></label>
+            <label>Checks you ran<textarea value={checks} onChange={e => setChecks(e.target.value)} /></label>
+            <label>Remaining risks<textarea value={risks} onChange={e => setRisks(e.target.value)} /></label>
+            {task.acceptance && <label className="row"><input type="checkbox" checked={addressed} onChange={e => setAddressed(e.target.checked)} /> I addressed the acceptance criteria</label>}
+            <p className="muted">Checks you type here are agent-reported. RenderRepo does not re-run them. If a repository is registered, RenderRepo inspects Git itself.</p>
             <button className="btn solid">Submit for review</button>
           </form>
         </div>
       )}
       {task.result && <p className="panel"><strong>Latest result.</strong> {task.result}</p>}
+      {reviewPacket && (task.status === "review" || task.status === "done" || reviewPacket.whatChanged) && (
+        <div className="stack panel">
+          <h2>What changed</h2>
+          <p>{reviewPacket.whatChanged ?? "No submission summary is stored."}</p>
+          {reviewPacket.patch && <pre className="patch">{reviewPacket.patch}</pre>}
+          <h2>What evidence supports it</h2>
+          <p><strong>Agent-reported.</strong> {reviewPacket.evidence.reported.label}. These checks were not re-run by RenderRepo.</p>
+          {reviewPacket.evidence.reported.checks.length === 0 ? <p className="empty">No checks were reported.</p> :
+            <ul>{reviewPacket.evidence.reported.checks.map((item, index) => <li key={index}>{item.name}: {item.outcome}{item.detail ? " · " + item.detail : ""}</li>)}</ul>}
+          <p><strong>Verified by RenderRepo.</strong> {reviewPacket.evidence.verified.label}.</p>
+          {reviewPacket.evidence.verified.snapshot ? <p className="muted">HEAD {reviewPacket.evidence.verified.snapshot.head ?? "none"} · branch {reviewPacket.evidence.verified.snapshot.branch ?? "none"} · dirty {String(reviewPacket.evidence.verified.snapshot.dirty)}</p> : <p className="empty">No registered repository was inspected at submit time.</p>}
+          <h2>What remains uncertain</h2>
+          {reviewPacket.evidence.changedSinceSubmit && <p className="banner warn">The registered working tree or HEAD changed after submission.</p>}
+          {reviewPacket.uncertainty.length === 0 ? <p className="empty">No extra uncertainty was recorded.</p> : <ul>{reviewPacket.uncertainty.map(item => <li key={item}>{item}</li>)}</ul>}
+          <h2>What am I approving?</h2>
+          <p>{reviewPacket.approving}</p>
+        </div>
+      )}
       <h2>Notes and evidence</h2>
       {activity.filter(item => item.action === "note").length === 0
         ? <p className="empty">No notes yet. The holder can record progress, a decision or evidence while the claim is live. Evidence references are stored and never fetched.</p>

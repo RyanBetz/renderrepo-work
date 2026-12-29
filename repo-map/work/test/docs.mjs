@@ -9,7 +9,7 @@ const pub = join(root, "dist/public");
 const routes = JSON.parse(readFileSync(join(pub, "routes.json"), "utf8"));
 
 test("generated site files exist and internal links resolve", () => {
-  for (const name of ["index.html", "docs/index.html", "docs/quickstart.html", "docs/why.html", "docs/demo.html", "docs/live.html", "docs/scan.html", "docs/packaging.html", "console/index.html", "404.html", "schemas.json", "console/console.js", "screenshots/landing.png", "screenshots/docs.png", "screenshots/console-signin.png", "screenshots/console-ready.png", "screenshots/console-review.png", "examples/client.mjs", "examples/mcp.json", "test/demo.mjs", "source/README.md"])
+  for (const name of ["index.html", "docs/index.html", "docs/quickstart.html", "docs/why.html", "docs/demo.html", "docs/project.html", "docs/payoff.html", "docs/live.html", "docs/scan.html", "docs/packaging.html", "console/index.html", "404.html", "schemas.json", "console/console.js", "screenshots/landing.png", "screenshots/docs.png", "screenshots/console-signin.png", "screenshots/console-ready.png", "screenshots/console-review.png", "examples/client.mjs", "examples/mcp.json", "examples/import.example.json", "test/demo.mjs", "source/README.md"])
     assert.ok(routes.includes(name), name);
   const agents = readFileSync(join(pub, "docs/agents.html"), "utf8");
   assert.match(agents, /href="\/examples\/client\.mjs"/);
@@ -54,9 +54,25 @@ test("generated docs keep adoption-path anchors", () => {
   const readme = readFileSync(join(pub, "source/README.md"), "utf8");
   assert.doesNotMatch(readme, /\[http:\/\/127\.0\.0\.1:4317\/console\/\]/);
   const landing = readFileSync(join(pub, "index.html"), "utf8");
+  assert.match(landing, /Headless project management/);
+  assert.match(landing, /for humans and/);
+  assert.match(landing, /run tasks in parallel/);
+  assert.match(landing, /does not automatically launch or parallelize/);
+  assert.doesNotMatch(landing, /unlock the next task/);
+  assert.doesNotMatch(landing, /Claim work once/);
+  assert.doesNotMatch(landing, /Keep coding projects/);
+  const why = readFileSync(join(pub, "docs/why.html"), "utf8");
+  const demo = readFileSync(join(pub, "docs/demo.html"), "utf8");
+  assert.match(why, /Headless project management/);
+  assert.match(demo, /Two independent tasks are ready|two ready tasks|Verify station names/);
+  assert.match(demo, /demo-workspace/);
+  assert.doesNotMatch(why, /before the next task starts/);
   assert.match(landing, /node -v/);
   assert.match(landing, /RR_PORT/);
   assert.match(landing, /pbcopy/);
+  const project = readFileSync(join(pub, "docs/project.html"), "utf8");
+  assert.match(project, /npm run bring/);
+  assert.match(project, /will not/i);
   assert.doesNotMatch(landing, /npm run seed\n npm run demo\n npm run http/);
   const live = readFileSync(join(pub, "docs/live.html"), "utf8");
   assert.match(live, /live-workspace/);
