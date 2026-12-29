@@ -8,7 +8,7 @@ This version targets a trusted single host. Workspaces are separate directories.
 
 The demonstration paths are the seeded **Station atlas** project, the isolated parallel [demo](DEMO.md), the labeled simulated [payoff demo](PAYOFF.md), and the live agent workflow in [LIVE.md](LIVE.md). See [why](WHY.md). RenderRepo does not run a model, launch agents, or sandbox an agent. There are no hosted accounts.
 
-Hosted CI for 0.4.0 is unverified until the release commit is pushed. Older green runs verified 0.3 only. Local checks are in [VERIFICATION.md](VERIFICATION.md).
+Hosted CI for the 0.4.0 release commit `b576e28` passed: [RenderRepo work run 52539693341](https://github.com/RyanBetz/renderrepo-work/actions/runs/52539693341). Local checks are in [VERIFICATION.md](VERIFICATION.md).
 
 ## 0.4
 

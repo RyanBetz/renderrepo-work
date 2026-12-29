@@ -22,7 +22,7 @@ Version: 0.4.0 developer preview
 
 ## Commands
 
-Clean-copy results are recorded in [VERIFICATION.md](VERIFICATION.md). Hosted CI for 0.4.0 is unverified until the release commit is pushed.
+Clean-copy results are recorded in [VERIFICATION.md](VERIFICATION.md). Hosted CI for 0.4.0 passed on commit `b576e28`.
 
 | Command | Result |
 | --- | --- |
@@ -34,7 +34,7 @@ Clean-copy results are recorded in [VERIFICATION.md](VERIFICATION.md). Hosted CI
 | `npm run test:tcp` | Clean-copy 1 passed |
 | `npm run test:docs` | Clean-copy 3 passed |
 | `npm run test:browser` | Clean-copy landing, docs and console journeys passed |
-| Hosted CI | Not yet run for 0.4.0 |
+| Hosted CI | Passed on `b576e28`: https://github.com/RyanBetz/renderrepo-work/actions/runs/52539693341 |
 
 ## Implemented and verified locally
 
@@ -61,7 +61,7 @@ Clean-copy results are recorded in [VERIFICATION.md](VERIFICATION.md). Hosted CI
 - First-download install time. Recorded times used a warm npm cache.
 - Claude Desktop. Login blocked that client; interoperability is not claimed.
 - Grok Build desktop. The verified live client is the `agent` CLI.
-- Hosted CI for 0.4.0. Older green runs verified 0.3 only.
+- Subsequent documentation commits are checked separately from the `b576e28` release run.
 - Screen recording.
 
 ## Known limits

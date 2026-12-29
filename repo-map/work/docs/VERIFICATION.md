@@ -25,7 +25,7 @@ Live-client evidence from the same 0.4 work, recorded before this clean-copy pas
 - Console review of that live task showed what changed, agent-reported checks, verified Git facts, and remaining uncertainty
 - A second import of the live repository returned `repository_in_use`
 
-`npm run payoff` is simulated execution through real interfaces. It is not a live model run. Grok Build desktop was not separately driven. Hosted CI for 0.4.0 is unverified until the release commit is pushed.
+`npm run payoff` is simulated execution through real interfaces. It is not a live model run. Grok Build desktop was not separately driven. Hosted CI for commit `b576e28` passed at https://github.com/RyanBetz/renderrepo-work/actions/runs/52539693341.
 
 ## 0.3 on 2026-12-28
 

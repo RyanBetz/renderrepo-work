@@ -2,9 +2,20 @@
 
 This is a local developer preview. No supported production deployment or response-time guarantee is offered.
 
+## Supported versions
+
+| Version | Supported |
+| --- | --- |
+| 0.4.x | Yes, as a local developer preview |
+| 0.3.x and earlier | No |
+
 ## Reporting a vulnerability
 
-Do not disclose sensitive details in public issues, pull requests, logs or screenshots. Use the repository's Security tab and **Report a vulnerability** if private reporting is enabled. If it is unavailable, ask the maintainer for a private reporting channel without sharing vulnerability details. No monitored email address is asserted here.
+Do not disclose sensitive details in public issues, pull requests, logs or screenshots. Use GitHub private vulnerability reporting:
+
+https://github.com/RyanBetz/renderrepo-work/security/advisories/new
+
+You can also open the repository Security tab and choose **Report a vulnerability**. No monitored email address is asserted here.
 
 Include the affected version or commit, impact, minimal reproduction with synthetic data, and relevant platform details. Remove credentials, company records and identifiable user information. Rotate any exposed credentials at their source.
 
